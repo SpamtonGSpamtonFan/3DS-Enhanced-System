@@ -1,0 +1,40 @@
+
+name: 3DS-ES Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'Makefile'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile Nintendo 3DS Application
+    runs-on: ubuntu-latest
+
+    container:
+      image: devkitpro/devkitarm:20260610
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Compile application
+        run: make
+
+      - name: Verify build output
+        run: test -s 3DS-ES.3dsx
+
+      - name: Upload compiled application
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3DS-ES-Homebrew
+          path: 3DS-ES.3dsx
+          if-no-files-found: error
