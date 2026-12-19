@@ -1,32 +1,35 @@
 
-# ==========================================
-# 3DS Enhanced System (3DS-ES)
-# Build configuration
-# ==========================================
+.SUFFIXES:
 
-TARGET      := 3DS-ES
-BUILD       := build
+ifeq ($(strip $(DEVKITARM)),)
+$(error "DEVKITARM is not set")
+endif
 
-SOURCES     := src
-DATA        :=
-INCLUDES    :=
+TOPDIR := $(CURDIR)
 
-ARCH        := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+TARGET := 3DS-ES
+BUILD := build
 
-CFLAGS      := -g -Wall -Wextra -O2 \
-               -mword-relocations \
-               -ffunction-sections \
-               $(ARCH)
+SOURCES := src
+DATA :=
+INCLUDES :=
 
-CFLAGS      += $(INCLUDE) -D__3DS__
+APP_TITLE := 3DS Enhanced System
+APP_DESCRIPTION := Initial development test
+APP_AUTHOR := 3DS-ES Project
 
-LDFLAGS     := -specs=3dsx.specs -g $(ARCH) \
-               -Wl,-Map,$(notdir $*).map
+ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
-LIBS        := -lctru
+CFLAGS := -g -Wall -Wextra -O2 \
+          -mword-relocations \
+          -ffunction-sections \
+          $(ARCH)
 
-# ==========================================
-# devkitPro 3DS build rules
-# ==========================================
+CFLAGS += $(INCLUDE) -D__3DS__
 
-include $(DEVKITPRO)/3ds_rules
+LDFLAGS := -specs=3dsx.specs -g $(ARCH) \
+           -Wl,-Map,$(notdir $*.map)
+
+LIBS := -lctru
+
+include $(DEVKITARM)/3ds_rules
