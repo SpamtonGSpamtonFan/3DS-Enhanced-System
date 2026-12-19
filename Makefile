@@ -20,7 +20,7 @@ APP_TITLE := 3DS Enhanced System
 APP_DESCRIPTION := Initial development test
 APP_AUTHOR := 3DS-ES Project
 
-ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard
 
 CFLAGS := -g -Wall -Wextra -O2 \
           -mword-relocations \
