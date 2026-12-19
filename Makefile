@@ -29,7 +29,7 @@ CFLAGS := -g -Wall -Wextra -O2 \
 
 CFLAGS += $(INCLUDE) -D__3DS__
 
-LDFLAGS := -specs=3dsx.specs -g $(ARCH) \
+LDFLAGS := -specs=3dsx.specs -g \
            -Wl,-Map,$(notdir $*.map)
 
 LIBS := -lctru -lm
