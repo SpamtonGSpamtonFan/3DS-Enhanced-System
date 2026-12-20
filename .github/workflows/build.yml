@@ -61,14 +61,38 @@ jobs:
           echo "=== makerom successfully built ==="
           .tools/bin/makerom -help || true
 
+      - name: Install bannertool
+        env:
+          BANNERTOOL_URL: https://github.com/Epicpkmn11/bannertool/releases/download/v1.2.2/bannertool.zip
+          BANNERTOOL_SHA256: e4259c08fe8944ebadd5f4b96f9a8603e5427338074cfc46323fbbc3410d51ed
+        run: |
+          echo "=== Downloading bannertool ==="
+
+          curl -fsSL "$BANNERTOOL_URL" -o /tmp/bannertool.zip
+
+          echo "$BANNERTOOL_SHA256  /tmp/bannertool.zip" | sha256sum -c -
+
+          echo "=== Extracting bannertool ==="
+
+          unzip -oj /tmp/bannertool.zip \
+            'linux-x86_64/bannertool' \
+            -d .tools/bin
+
+          chmod 755 .tools/bin/bannertool
+
+          echo "=== Checking bannertool ==="
+          .tools/bin/bannertool --version
+
       - name: Check CIA environment
         run: |
           echo "=== System ==="
           uname -m
+
           echo "=== Development tools ==="
           command -v make
           command -v gcc
           command -v git
+
           echo "=== DevkitPro ==="
           echo "DEVKITPRO=$DEVKITPRO"
           echo "DEVKITARM=$DEVKITARM"
@@ -76,17 +100,12 @@ jobs:
       - name: Locate CIA tools
         run: |
           echo "=== makerom ==="
-
-          if [ -x .tools/bin/makerom ]; then
-            echo "makerom is available."
-            ./.tools/bin/makerom -help || true
-          else
-            echo "ERROR: makerom not found."
-            exit 1
-          fi
+          test -x .tools/bin/makerom
+          echo "makerom is available."
 
           echo "=== bannertool ==="
-          command -v bannertool || echo "bannertool not installed yet"
+          test -x .tools/bin/bannertool
+          echo "bannertool is available."
 
       - name: Check build dependencies
         run: |
