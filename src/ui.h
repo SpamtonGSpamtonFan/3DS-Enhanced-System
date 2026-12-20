@@ -23,6 +23,7 @@ static C2D_TextBuf ui_text_buffer = NULL;
 
 static bool ui_initialized = false;
 static float ui_animation_phase = 0.0f;
+static int ui_selected_submenu = 0;
 
 static void ui_draw_text(
     float x,
@@ -51,11 +52,8 @@ static void ui_draw_text(
     C2D_DrawText(
         &text,
         C2D_WithColor,
-        x,
-        y,
-        0.0f,
-        scale,
-        scale,
+        x, y, 0.0f,
+        scale, scale,
         color
     );
 }
@@ -69,11 +67,8 @@ static void ui_draw_panel(
 )
 {
     C2D_DrawRectSolid(
-        x,
-        y,
-        0.0f,
-        width,
-        height,
+        x, y, 0.0f,
+        width, height,
         color
     );
 }
@@ -104,30 +99,16 @@ static void ui_draw_top(int selected, bool feature_open)
         UI_ACCENT
     );
 
-    ui_draw_text(
-        32, 23, 0.72f,
-        UI_TEXT,
-        "3DS-ES"
-    );
-
-    ui_draw_text(
-        32, 45, 0.36f,
-        UI_MUTED,
-        "ENHANCED SYSTEM"
-    );
-
-    ui_draw_text(
-        300, 30, 0.38f,
-        UI_ACCENT,
-        "VERSION 0.1.0"
-    );
+    ui_draw_text(32, 23, 0.72f, UI_TEXT, "3DS-ES");
+    ui_draw_text(32, 45, 0.36f, UI_MUTED, "ENHANCED SYSTEM");
+    ui_draw_text(300, 30, 0.38f, UI_ACCENT, "VERSION 0.1.0");
 
     ui_draw_panel(16, 82, 368, 140, UI_PANEL);
 
     ui_draw_text(
         32, 96, 0.42f,
         UI_ACCENT,
-        feature_open ? "FEATURE INFORMATION" : "CURRENT SECTION"
+        feature_open ? "FEATURE MENU" : "CURRENT SECTION"
     );
 
     ui_draw_text(
@@ -152,28 +133,19 @@ static void ui_draw_top(int selected, bool feature_open)
     ui_draw_text(
         32, 202, 0.34f,
         UI_MUTED,
-        "Nintendo 2DS | 3DS-ES Development Build"
+        "Nintendo 2DS | Development Build"
     );
 }
 
-static void ui_draw_bottom(int selected)
+static void ui_draw_main_menu(int selected)
 {
     float pulse = ui_get_animation();
 
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
-    ui_draw_text(
-        16, 12, 0.52f,
-        UI_TEXT,
-        "MAIN MENU"
-    );
-
-    ui_draw_text(
-        16, 34, 0.35f,
-        UI_MUTED,
-        "Choose a feature"
-    );
+    ui_draw_text(16, 12, 0.52f, UI_TEXT, "MAIN MENU");
+    ui_draw_text(16, 34, 0.35f, UI_MUTED, "Choose a feature");
 
     for (int i = 0; i < FEATURE_COUNT; i++)
     {
@@ -184,56 +156,35 @@ static void ui_draw_bottom(int selected)
 
         float y = 57.0f + (float)i * 29.0f;
 
+        ui_draw_panel(
+            12, y, 296, 25,
+            i == selected ? UI_PANEL_ALT : UI_PANEL
+        );
+
         if (i == selected)
         {
-            ui_draw_panel(
-                12, y, 296, 25,
-                UI_PANEL_ALT
-            );
-
             ui_draw_panel(
                 12, y,
                 4.0f + pulse * 3.0f,
                 25,
                 UI_ACCENT
             );
-
-            ui_draw_panel(
-                20, y + 23,
-                35.0f + pulse * 35.0f,
-                1,
-                UI_ACCENT
-            );
-        }
-        else
-        {
-            ui_draw_panel(
-                12, y, 296, 25,
-                UI_PANEL
-            );
         }
 
         ui_draw_text(
-            24,
-            y + 5,
-            0.39f,
-            (i == selected) ? UI_ACCENT : UI_TEXT,
+            24, y + 5, 0.39f,
+            i == selected ? UI_ACCENT : UI_TEXT,
             feature->name
         );
 
         ui_draw_text(
-            180,
-            y + 6,
-            0.29f,
+            180, y + 6, 0.29f,
             UI_MUTED,
             feature->status
         );
     }
 
-    ui_draw_panel(
-        12, 235, 296, 2,
-        UI_BORDER
-    );
+    ui_draw_panel(12, 235, 296, 2, UI_BORDER);
 }
 
 static void ui_draw_feature(int selected)
@@ -243,54 +194,79 @@ static void ui_draw_feature(int selected)
     if (feature == NULL)
         return;
 
+    float pulse = ui_get_animation();
+    int count = es_submenu_count(selected);
+
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(
-        16, 14, 0.48f,
+        16, 12, 0.48f,
         UI_ACCENT,
-        "FEATURE INFORMATION"
-    );
-
-    ui_draw_panel(
-        12, 48, 296, 150,
-        UI_PANEL
+        "FEATURE MENU"
     );
 
     ui_draw_text(
-        24, 62, 0.48f,
-        UI_TEXT,
-        feature->name
-    );
-
-    ui_draw_text(
-        24, 92, 0.36f,
+        16, 34, 0.35f,
         UI_MUTED,
-        feature->description
+        "Select an option"
     );
 
-    ui_draw_panel(
-        24, 120, 272, 2,
-        UI_BORDER
-    );
+    for (int i = 0; i < count; i++)
+    {
+        const ES_SubmenuItem *item = es_submenu_get(selected, i);
+
+        if (item == NULL)
+            continue;
+
+        float y = 57.0f + (float)i * 48.0f;
+
+        ui_draw_panel(
+            12, y, 296, 42,
+            i == ui_selected_submenu ? UI_PANEL_ALT : UI_PANEL
+        );
+
+        if (i == ui_selected_submenu)
+        {
+            ui_draw_panel(
+                12, y,
+                4.0f + pulse * 3.0f,
+                42,
+                UI_ACCENT
+            );
+        }
+
+        ui_draw_text(
+            24, y + 6, 0.39f,
+            i == ui_selected_submenu ? UI_ACCENT : UI_TEXT,
+            item->name
+        );
+
+        ui_draw_text(
+            24, y + 24, 0.29f,
+            UI_MUTED,
+            item->status
+        );
+    }
+
+    ui_draw_panel(12, 211, 296, 2, UI_BORDER);
 
     ui_draw_text(
-        24, 137, 0.38f,
+        16, 222, 0.35f,
         UI_ACCENT,
-        "STATUS"
+        "A: Open    B: Back"
     );
+}
 
-    ui_draw_text(
-        24, 158, 0.36f,
-        UI_TEXT,
-        feature->status
-    );
+static inline void ui_set_submenu_selection(int selected)
+{
+    if (selected < 0)
+        selected = 0;
 
-    ui_draw_text(
-        16, 213, 0.35f,
-        UI_ACCENT,
-        "Press B to return"
-    );
+    if (selected >= ES_SUBMENU_ITEM_COUNT)
+        selected = ES_SUBMENU_ITEM_COUNT - 1;
+
+    ui_selected_submenu = selected;
 }
 
 static inline bool ui_init(void)
@@ -309,16 +285,8 @@ static inline bool ui_init(void)
 
     C2D_Prepare();
 
-    ui_top_target = C2D_CreateScreenTarget(
-        GFX_TOP,
-        GFX_LEFT
-    );
-
-    ui_bottom_target = C2D_CreateScreenTarget(
-        GFX_BOTTOM,
-        GFX_LEFT
-    );
-
+    ui_top_target = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
+    ui_bottom_target = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     ui_text_buffer = C2D_TextBufNew(2048);
 
     if (
@@ -341,7 +309,6 @@ static inline bool ui_init(void)
     }
 
     ui_initialized = true;
-
     return true;
 }
 
@@ -365,13 +332,9 @@ static inline void ui_render(int selected, bool feature_open)
     ui_draw_top(selected, feature_open);
 
     if (feature_open)
-    {
         ui_draw_feature(selected);
-    }
     else
-    {
-        ui_draw_bottom(selected);
-    }
+        ui_draw_main_menu(selected);
 
     C3D_FrameEnd(0);
 }
