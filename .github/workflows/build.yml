@@ -26,12 +26,20 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Check CIA tools
+       - name: Check CIA environment
         run: |
-          echo "Checking CIA build tools..."
-          command -v makerom || echo "makerom not found"
-          command -v bannertool || echo "bannertool not found"
-
+          echo "=== System ==="
+          uname -m
+          echo "=== Development tools ==="
+          command -v make
+          command -v gcc
+          command -v git
+          echo "=== DevkitPro ==="
+          echo "DEVKITPRO=$DEVKITPRO"
+          echo "DEVKITARM=$DEVKITARM"
+          echo "=== Tool directory ==="
+          ls -la /opt/devkitpro/tools/bin/ | head -30
+          
       - name: Compile application
         run: make
 
