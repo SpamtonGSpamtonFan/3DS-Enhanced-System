@@ -6,12 +6,9 @@
 #include <citro2d.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <math.h>
 
 #define UI_MENU_COUNT 6
-
-#define UI_SCREEN_TOP_WIDTH 400
-#define UI_SCREEN_BOTTOM_WIDTH 320
-#define UI_SCREEN_HEIGHT 240
 
 /* 3DS-ES color palette */
 #define UI_BACKGROUND C2D_Color32(18, 30, 47, 255)
@@ -69,8 +66,9 @@ static C3D_RenderTarget *ui_bottom_target = NULL;
 static C2D_TextBuf ui_text_buffer = NULL;
 
 static bool ui_initialized = false;
+static float ui_animation_phase = 0.0f;
 
-/* Draw text using the Nintendo 3DS system font. */
+/* Draw text using the system font. */
 static void ui_draw_text(
     float x,
     float y,
@@ -107,7 +105,7 @@ static void ui_draw_text(
     );
 }
 
-/* Draw a filled panel. */
+/* Draw a filled rectangle. */
 static void ui_draw_panel(
     float x,
     float y,
@@ -126,16 +124,27 @@ static void ui_draw_panel(
     );
 }
 
+/* Calculate the animation intensity. */
+static float ui_get_animation(void)
+{
+    return (sinf(ui_animation_phase) + 1.0f) * 0.5f;
+}
+
 /* Draw the upper screen. */
 static void ui_draw_top(int selected, bool feature_open)
 {
+    float pulse = ui_get_animation();
+
     C2D_TargetClear(ui_top_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_top_target);
 
     /* Header */
     ui_draw_panel(16, 16, 368, 52, UI_PANEL);
 
-    ui_draw_panel(16, 16, 5, 52, UI_ACCENT);
+    ui_draw_panel(
+        16, 16, 4.0f + pulse * 2.0f, 52,
+        UI_ACCENT
+    );
 
     ui_draw_text(
         32, 23, 0.72f,
@@ -176,7 +185,13 @@ static void ui_draw_top(int selected, bool feature_open)
         ui_menu[selected].description
     );
 
-    ui_draw_panel(32, 193, 336, 2, UI_BORDER);
+    /* Animated selection indicator */
+    ui_draw_panel(
+        32, 193,
+        120.0f + pulse * 70.0f,
+        2,
+        UI_ACCENT
+    );
 
     ui_draw_text(
         32, 202, 0.34f,
@@ -188,6 +203,8 @@ static void ui_draw_top(int selected, bool feature_open)
 /* Draw the lower-screen main menu. */
 static void ui_draw_bottom(int selected)
 {
+    float pulse = ui_get_animation();
+
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
@@ -207,25 +224,37 @@ static void ui_draw_bottom(int selected)
     {
         float y = 57.0f + (float)i * 29.0f;
 
-        u32 panel_color =
-            (i == selected) ? UI_PANEL_ALT : UI_PANEL;
-
-        ui_draw_panel(
-            12,
-            y,
-            296,
-            25,
-            panel_color
-        );
-
         if (i == selected)
         {
+            /* Selected card */
+            ui_draw_panel(
+                12, y, 296, 25,
+                UI_PANEL_ALT
+            );
+
+            /* Animated turquoise selection bar */
             ui_draw_panel(
                 12,
                 y,
-                4,
+                4.0f + pulse * 3.0f,
                 25,
                 UI_ACCENT
+            );
+
+            /* Subtle animated accent line */
+            ui_draw_panel(
+                20,
+                y + 23,
+                35.0f + pulse * 35.0f,
+                1,
+                UI_ACCENT
+            );
+        }
+        else
+        {
+            ui_draw_panel(
+                12, y, 296, 25,
+                UI_PANEL
             );
         }
 
@@ -247,10 +276,7 @@ static void ui_draw_bottom(int selected)
     }
 
     ui_draw_panel(
-        12,
-        235,
-        296,
-        2,
+        12, 235, 296, 2,
         UI_BORDER
     );
 }
@@ -374,6 +400,11 @@ static inline void ui_render(int selected, bool feature_open)
         selected = UI_MENU_COUNT - 1;
 
     C2D_TextBufClear(ui_text_buffer);
+
+    ui_animation_phase += 0.045f;
+
+    if (ui_animation_phase >= 6.2831853f)
+        ui_animation_phase -= 6.2831853f;
 
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 
