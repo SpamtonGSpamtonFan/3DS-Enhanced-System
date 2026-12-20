@@ -1,0 +1,16 @@
+
+BasicInfo:
+  Title: "3DS Enhanced System"
+  ProductCode: "CTR-P-3DSE"
+  Logo: Nintendo
+
+TitleInfo:
+  Category: Application
+  UniqueId: 0xF3E5A
+
+Option:
+  UseOnSD: true
+  FreeProductCode: true
+  MediaFootPadding: false
+  EnableCrypt: false
+  EnableCompress: true
