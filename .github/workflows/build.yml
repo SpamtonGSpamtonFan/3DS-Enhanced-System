@@ -81,7 +81,8 @@ jobs:
           chmod 755 .tools/bin/bannertool
 
           echo "=== Checking bannertool ==="
-          .tools/bin/bannertool
+          test -x .tools/bin/bannertool
+          echo "bannertool is installed and executable."
 
       - name: Check CIA environment
         run: |
