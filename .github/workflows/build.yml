@@ -59,7 +59,7 @@ jobs:
           chmod 755 .tools/bin/makerom
 
           echo "=== makerom successfully built ==="
-          .tools/bin/makerom --help
+          .tools/bin/makerom -help || true
 
       - name: Check CIA environment
         run: |
@@ -76,8 +76,15 @@ jobs:
       - name: Locate CIA tools
         run: |
           echo "=== makerom ==="
-          command -v makerom || true
-          ./.tools/bin/makerom --help
+
+          if [ -x .tools/bin/makerom ]; then
+            echo "makerom is available."
+            ./.tools/bin/makerom -help || true
+          else
+            echo "ERROR: makerom not found."
+            exit 1
+          fi
+
           echo "=== bannertool ==="
           command -v bannertool || echo "bannertool not installed yet"
 
