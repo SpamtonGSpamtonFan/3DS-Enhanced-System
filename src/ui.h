@@ -5,12 +5,10 @@
 #include <3ds.h>
 #include <citro2d.h>
 #include <stdbool.h>
-#include <stddef.h>
 #include <math.h>
 
-#define UI_MENU_COUNT 6
+#include "features.h"
 
-/* 3DS-ES color palette */
 #define UI_BACKGROUND C2D_Color32(18, 30, 47, 255)
 #define UI_PANEL      C2D_Color32(29, 47, 67, 255)
 #define UI_PANEL_ALT  C2D_Color32(37, 59, 80, 255)
@@ -19,48 +17,6 @@
 #define UI_MUTED      C2D_Color32(158, 175, 191, 255)
 #define UI_BORDER     C2D_Color32(54, 82, 103, 255)
 
-typedef struct
-{
-    const char *title;
-    const char *description;
-    const char *detail;
-} UI_MenuItem;
-
-static const UI_MenuItem ui_menu[UI_MENU_COUNT] =
-{
-    {
-        "HOME Menu",
-        "Icons and folders",
-        "Improve HOME Menu icon limits and folder handling."
-    },
-    {
-        "Badge Manager",
-        "Manage your badges",
-        "Manage larger badge collections and more badge designs."
-    },
-    {
-        "System Settings",
-        "Storage and network",
-        "Display storage sizes and manage saved proxy profiles."
-    },
-    {
-        "Screen Streaming",
-        "Connect other devices",
-        "Explore wireless screen streaming to other devices."
-    },
-    {
-        "Discord",
-        "Account connection",
-        "Plan a secure connection using official Discord OAuth."
-    },
-    {
-        "System Updates",
-        "Over-the-air updates",
-        "Check for verified 3DS-ES updates."
-    }
-};
-
-/* Rendering resources */
 static C3D_RenderTarget *ui_top_target = NULL;
 static C3D_RenderTarget *ui_bottom_target = NULL;
 static C2D_TextBuf ui_text_buffer = NULL;
@@ -68,7 +24,7 @@ static C2D_TextBuf ui_text_buffer = NULL;
 static bool ui_initialized = false;
 static float ui_animation_phase = 0.0f;
 
-/* Draw text using the system font. */
+/* Draw text. */
 static void ui_draw_text(
     float x,
     float y,
@@ -124,7 +80,7 @@ static void ui_draw_panel(
     );
 }
 
-/* Calculate the animation intensity. */
+/* Animation intensity. */
 static float ui_get_animation(void)
 {
     return (sinf(ui_animation_phase) + 1.0f) * 0.5f;
@@ -133,16 +89,22 @@ static float ui_get_animation(void)
 /* Draw the upper screen. */
 static void ui_draw_top(int selected, bool feature_open)
 {
+    const ES_Feature *feature = es_feature_get(selected);
+
+    if (feature == NULL)
+        return;
+
     float pulse = ui_get_animation();
 
     C2D_TargetClear(ui_top_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_top_target);
 
-    /* Header */
     ui_draw_panel(16, 16, 368, 52, UI_PANEL);
 
     ui_draw_panel(
-        16, 16, 4.0f + pulse * 2.0f, 52,
+        16, 16,
+        4.0f + pulse * 2.0f,
+        52,
         UI_ACCENT
     );
 
@@ -164,7 +126,6 @@ static void ui_draw_top(int selected, bool feature_open)
         "VERSION 0.1.0"
     );
 
-    /* Main information panel */
     ui_draw_panel(16, 82, 368, 140, UI_PANEL);
 
     ui_draw_text(
@@ -176,16 +137,15 @@ static void ui_draw_top(int selected, bool feature_open)
     ui_draw_text(
         32, 124, 0.65f,
         UI_TEXT,
-        ui_menu[selected].title
+        feature->name
     );
 
     ui_draw_text(
         32, 157, 0.43f,
         UI_MUTED,
-        ui_menu[selected].description
+        feature->description
     );
 
-    /* Animated selection indicator */
     ui_draw_panel(
         32, 193,
         120.0f + pulse * 70.0f,
@@ -200,7 +160,7 @@ static void ui_draw_top(int selected, bool feature_open)
     );
 }
 
-/* Draw the lower-screen main menu. */
+/* Draw the main menu. */
 static void ui_draw_bottom(int selected)
 {
     float pulse = ui_get_animation();
@@ -220,31 +180,31 @@ static void ui_draw_bottom(int selected)
         "Choose a feature"
     );
 
-    for (int i = 0; i < UI_MENU_COUNT; i++)
+    for (int i = 0; i < FEATURE_COUNT; i++)
     {
+        const ES_Feature *feature = es_feature_get(i);
+
+        if (feature == NULL)
+            continue;
+
         float y = 57.0f + (float)i * 29.0f;
 
         if (i == selected)
         {
-            /* Selected card */
             ui_draw_panel(
                 12, y, 296, 25,
                 UI_PANEL_ALT
             );
 
-            /* Animated turquoise selection bar */
             ui_draw_panel(
-                12,
-                y,
+                12, y,
                 4.0f + pulse * 3.0f,
                 25,
                 UI_ACCENT
             );
 
-            /* Subtle animated accent line */
             ui_draw_panel(
-                20,
-                y + 23,
+                20, y + 23,
                 35.0f + pulse * 35.0f,
                 1,
                 UI_ACCENT
@@ -263,7 +223,7 @@ static void ui_draw_bottom(int selected)
             y + 5,
             0.39f,
             (i == selected) ? UI_ACCENT : UI_TEXT,
-            ui_menu[i].title
+            feature->name
         );
 
         ui_draw_text(
@@ -271,7 +231,7 @@ static void ui_draw_bottom(int selected)
             y + 6,
             0.29f,
             UI_MUTED,
-            ui_menu[i].description
+            feature->status
         );
     }
 
@@ -284,6 +244,11 @@ static void ui_draw_bottom(int selected)
 /* Draw a feature information page. */
 static void ui_draw_feature(int selected)
 {
+    const ES_Feature *feature = es_feature_get(selected);
+
+    if (feature == NULL)
+        return;
+
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
@@ -301,13 +266,13 @@ static void ui_draw_feature(int selected)
     ui_draw_text(
         24, 62, 0.48f,
         UI_TEXT,
-        ui_menu[selected].title
+        feature->name
     );
 
     ui_draw_text(
         24, 92, 0.36f,
         UI_MUTED,
-        ui_menu[selected].description
+        feature->description
     );
 
     ui_draw_panel(
@@ -316,15 +281,15 @@ static void ui_draw_feature(int selected)
     );
 
     ui_draw_text(
-        24, 137, 0.34f,
-        UI_TEXT,
-        ui_menu[selected].detail
+        24, 137, 0.38f,
+        UI_ACCENT,
+        "STATUS"
     );
 
     ui_draw_text(
-        24, 180, 0.32f,
-        UI_MUTED,
-        "Feature not implemented yet."
+        24, 158, 0.36f,
+        UI_TEXT,
+        feature->status
     );
 
     ui_draw_text(
@@ -393,11 +358,8 @@ static inline void ui_render(int selected, bool feature_open)
     if (!ui_initialized)
         return;
 
-    if (selected < 0)
+    if (!es_feature_is_valid(selected))
         selected = 0;
-
-    if (selected >= UI_MENU_COUNT)
-        selected = UI_MENU_COUNT - 1;
 
     C2D_TextBufClear(ui_text_buffer);
 
