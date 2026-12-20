@@ -8,183 +8,146 @@ Region: Europe (EUR)
 System version: 11.17.0-50E
 Custom firmware: Luma3DS 13.5
 
-## 1. Purpose
+## 1. Research Objective
 
-This document investigates the internal HOME Menu data
-structures relevant to the 300-icon limitation.
+Investigate the relationship between:
 
-The primary objective is to determine whether folders can
-be represented as one root-level HOME Menu entry without
-increasing the number of visible root-level icons for
-every title stored inside them.
+- The documented 360-entry data structures.
+- The commonly documented 300-icon HOME Menu limit.
+- Folder contents and folder icons.
+- The HOME Menu icon cache.
 
-## 2. HOME Menu Save Data
+The objective is to determine whether the visible icon
+limit can be increased safely.
 
-According to the 3dbrew documentation, HOME Menu SaveData.dat
-contains several relevant structures.
+## 2. Important Data Files
 
-### Title ID Array
+### Launcher.dat
 
-Documented location:
-- Offset: 0x8
-- Size: 0xB40
-- Entries: 360
-- Entry type: u64
+Stores HOME Menu information for NAND titles.
 
-These entries contain title IDs used for icons displayed
-on the HOME Menu.
+### SaveData.dat
 
-Unused entries are represented by 0xFFFFFFFFFFFFFFFF.
+Stores HOME Menu information for SD titles.
 
-### Icon Position Array
+### Cache.dat
 
-Documented location:
-- Offset: 0xD9A
-- Size: 0x2D0
-- Entries: 360
-- Entry type: s16
+Stores metadata for cached icons.
 
-Each entry corresponds to a title ID entry.
+### CacheD.dat
 
-The values represent linear icon positions rather than
-independent X/Y coordinates.
+Stores cached icon graphics.
 
-### Folder Information
+## 3. Documented 360-Entry Structures
 
-Documented structures include:
+According to 3dbrew:
 
-- Folder names:
-  Offset 0x1560
-  60 UTF-16 folder-name entries.
-
-- Folder identifiers:
-  Offset 0x1D58
-  60 u32 entries.
-
-These structures are important for understanding how
-HOME Menu folders are represented.
-
-## 3. Badge Management
-
-The badge management file is called:
-
-BadgeMngFile.dat
-
-Documented file size:
-
-0xD4A8 bytes
+Both Launcher.dat and SaveData.dat contain arrays
+with 360 title ID entries.
 
 Relevant structures include:
 
-### Badge Counts
+- Title ID arrays.
+- Icon position arrays.
+- Folder assignment arrays.
 
-- Number of badge sets.
-- Number of unique badges.
-- Number of placed badges.
-- Number of total badges.
-
-### Badge Layout Slots
-
-Documented location:
-- Offset: 0xB2E8
-- Entries: 360
-- Entry size: 0x18 bytes
-
-Each entry contains information about a badge and
-its position.
-
-The folder field can contain special values:
-
-- 0xF0FF: Folder icon.
-- 0xFFFFFFFF: No folder.
-
-This suggests that badge placement and folder information
-are connected to the HOME Menu layout system.
-
-## 4. Icon Cache
-
-HOME Menu also uses two important cache files:
-
-- Cache.dat
-- CacheD.dat
-
-The documented cache structure suggests capacity for
+The icon cache also has documented capacity for
 360 icon entries.
 
-The cache stores information and graphical data for
-icons displayed by HOME Menu.
+Important:
 
-Increasing a title limit without considering the icon cache
-could cause problems.
+360 entries in a data structure do not prove that
+360 icons can be displayed simultaneously.
 
-## 5. Important Distinction
+The actual runtime restriction still needs to be found.
 
-The following limits must not be confused:
+## 4. Folder Data
 
-1. Installed title capacity.
-2. HOME Menu visible icon capacity.
-3. Folder capacity.
-4. Badge collection capacity.
-5. Badge placement capacity.
-6. Icon cache capacity.
+The HOME Menu stores folder-related information,
+including:
 
-These are separate technical areas.
+- Folder positions.
+- Folder row settings.
+- Folder cursor positions.
+- Folder names.
+- Folder identifiers.
+- Folder assignments for individual icons.
 
-Changing one limit does not automatically increase the others.
+The exact relationship between these structures
+and the 300-icon restriction requires further analysis.
 
-## 6. Main Research Questions
+## 5. Main Technical Questions
 
-The following questions remain open:
+1. Why do the data structures contain 360 entries?
+2. Where is the 300-icon restriction enforced?
+3. Is the restriction checked during startup,
+   icon loading, or layout generation?
+4. How are folder contents handled internally?
+5. Does the icon cache impose an independent restriction?
+6. Are there additional memory or rendering limits?
+7. Can the restriction be changed without corrupting
+   existing HOME Menu data?
 
-1. Where exactly is the 300-icon restriction enforced?
-2. Why do the documented arrays contain 360 entries?
-3. Is 360 a storage capacity, an internal maximum, or a
-   different implementation detail?
-4. Which entries are counted when folders are opened?
-5. Does HOME Menu count folder contents separately?
-6. Are there additional limits inside the executable?
-7. How does the icon cache behave when more titles are shown?
-8. Can the relevant limits be increased safely?
+## 6. Luma3DS Compatibility
 
-## 7. Implementation Requirements
+The European HOME Menu has the program ID:
 
-Any future implementation must:
+0004003000009802
 
+Luma3DS recognizes this program ID in:
+
+sysmodules/loader/source/patcher.c
+
+Official source:
+
+https://github.com/LumaTeam/Luma3DS/blob/master/sysmodules/loader/source/patcher.c
+
+The existence of HOME Menu patches does not mean
+the icon limit has already been patched.
+
+A dedicated implementation would require separate
+research and testing.
+
+## 7. Safety Requirements
+
+- Do not modify original HOME Menu files during research.
+- Do not modify NAND data unnecessarily.
 - Preserve existing HOME Menu data.
-- Support the European HOME Menu.
-- Be compatible with Luma3DS where possible.
-- Avoid unnecessary NAND modifications.
-- Validate all modified structures.
-- Include backup and rollback procedures.
-- Be tested on the separate 32 GB test SD card.
-- Preserve existing themes, badges and homebrew compatibility.
+- Use the separate 32 GB test SD card.
+- Prepare verified backups and recovery procedures.
+- Test compatibility with existing homebrew.
+- Never install an unverified experimental build.
 
 ## 8. Current Status
 
-Research only.
+Research phase.
 
-No internal HOME Menu structures have been modified.
+The 360-entry structures are documented.
 
-No limit patch has been implemented.
+The exact location and implementation of the
+300-icon restriction remain unknown.
 
-The current 3DS-ES CIA remains an independent homebrew
-application.
+No HOME Menu limit patch has been implemented.
 
 ## 9. Primary References
 
 3dbrew - Home Menu:
+
 https://3dbrew.org/wiki/Home_Menu
 
-Luma3DS source code:
+Luma3DS - patcher.c:
+
 https://github.com/LumaTeam/Luma3DS/blob/master/sysmodules/loader/source/patcher.c
 
-Luma3DS discussion about the 300-title limit:
+Luma3DS discussion:
+
 https://github.com/LumaTeam/Luma3DS/issues/103
 
-## 10. Next Development Objective
+## 10. Next Objective
 
-Analyze the HOME Menu executable and determine which
-code paths enforce the visible icon limit.
+Investigate the HOME Menu executable and identify
+the code responsible for enforcing the visible
+icon limit.
 
-Do not modify the original HOME Menu executable during
-the research phase.
+Only after identifying the relevant code should
+experimental patch development begin.
