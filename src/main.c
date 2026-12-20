@@ -12,10 +12,18 @@
 
 #include "ui.h"
 
-static int selected_item = 0;
-static bool feature_open = false;
+/* Application screens */
+typedef enum
+{
+    SCREEN_MAIN_MENU = 0,
+    SCREEN_FEATURE
+} AppScreen;
 
-/* Move the menu selection. */
+/* Application state */
+static AppScreen current_screen = SCREEN_MAIN_MENU;
+static int selected_item = 0;
+
+/* Move selection through the main menu. */
 static void move_selection(int direction)
 {
     selected_item += direction;
@@ -31,7 +39,24 @@ static void move_selection(int direction)
     }
 }
 
-/* Handle touchscreen input on the lower screen. */
+/* Open the selected feature. */
+static void open_selected_feature(void)
+{
+    if (es_feature_get(selected_item) == NULL)
+    {
+        return;
+    }
+
+    current_screen = SCREEN_FEATURE;
+}
+
+/* Return to the main menu. */
+static void return_to_main_menu(void)
+{
+    current_screen = SCREEN_MAIN_MENU;
+}
+
+/* Handle touchscreen selection. */
 static void handle_touch(void)
 {
     touchPosition touch;
@@ -53,9 +78,42 @@ static void handle_touch(void)
         )
         {
             selected_item = i;
-            feature_open = true;
+            open_selected_feature();
             return;
         }
+    }
+}
+
+/* Handle main menu input. */
+static void handle_main_menu_input(u32 keys)
+{
+    if (keys & KEY_UP)
+    {
+        move_selection(-1);
+    }
+
+    if (keys & KEY_DOWN)
+    {
+        move_selection(1);
+    }
+
+    if (keys & KEY_A)
+    {
+        open_selected_feature();
+    }
+
+    if (keys & KEY_TOUCH)
+    {
+        handle_touch();
+    }
+}
+
+/* Handle feature screen input. */
+static void handle_feature_input(u32 keys)
+{
+    if (keys & KEY_B)
+    {
+        return_to_main_menu();
     }
 }
 
@@ -80,30 +138,30 @@ int main(int argc, char *argv[])
 
         u32 keys = hidKeysDown();
 
-        if (!feature_open)
-        {
-            if (keys & KEY_UP)
-                move_selection(-1);
-
-            if (keys & KEY_DOWN)
-                move_selection(1);
-
-            if (keys & KEY_A)
-                feature_open = true;
-
-            if (keys & KEY_TOUCH)
-                handle_touch();
-        }
-        else
-        {
-            if (keys & KEY_B)
-                feature_open = false;
-        }
-
         if (keys & KEY_START)
+        {
             break;
+        }
 
-        ui_render(selected_item, feature_open);
+        switch (current_screen)
+        {
+            case SCREEN_MAIN_MENU:
+                handle_main_menu_input(keys);
+                break;
+
+            case SCREEN_FEATURE:
+                handle_feature_input(keys);
+                break;
+
+            default:
+                return_to_main_menu();
+                break;
+        }
+
+        ui_render(
+            selected_item,
+            current_screen == SCREEN_FEATURE
+        );
 
         gspWaitForVBlank();
     }
