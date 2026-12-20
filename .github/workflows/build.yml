@@ -235,9 +235,18 @@ jobs:
 
       - name: Verify build output
         run: |
+          echo "=== Verifying build files ==="
+
           test -s 3DS-ES.3dsx
           test -s 3DS-ES.smdh
           test -s 3DS-ES.bnr
+          test -s 3DS-ES.elf
+
+          echo "=== All build files verified ==="
+          ls -lh 3DS-ES.3dsx
+          ls -lh 3DS-ES.smdh
+          ls -lh 3DS-ES.bnr
+          ls -lh 3DS-ES.elf
 
       - name: Upload compiled application
         uses: actions/upload-artifact@v4
@@ -247,4 +256,5 @@ jobs:
             3DS-ES.3dsx
             3DS-ES.smdh
             3DS-ES.bnr
+            3DS-ES.elf
           if-no-files-found: error
