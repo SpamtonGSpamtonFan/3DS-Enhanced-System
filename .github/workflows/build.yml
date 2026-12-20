@@ -11,6 +11,7 @@ on:
       - 'Makefile'
       - '.github/workflows/build.yml'
       - '3DS-ES-icon-placeholder.png'
+      - 'cia/**'
 
 permissions:
   contents: read
@@ -233,6 +234,28 @@ jobs:
       - name: Compile application
         run: make
 
+      - name: Create CIA package
+        run: |
+          echo "=== Checking CIA configuration ==="
+          test -s cia/3DS-ES.rsf
+
+          echo "=== Creating 3DS-ES CIA ==="
+
+          .tools/bin/makerom \
+            -f cia \
+            -o 3DS-ES.cia \
+            -rsf cia/3DS-ES.rsf \
+            -target t \
+            -exefslogo \
+            -elf 3DS-ES.elf \
+            -icon 3DS-ES.smdh \
+            -banner 3DS-ES.bnr \
+            -desc app:4
+
+          echo "=== CIA package created ==="
+          test -s 3DS-ES.cia
+          ls -lh 3DS-ES.cia
+
       - name: Verify build output
         run: |
           echo "=== Verifying build files ==="
@@ -241,12 +264,14 @@ jobs:
           test -s 3DS-ES.smdh
           test -s 3DS-ES.bnr
           test -s 3DS-ES.elf
+          test -s 3DS-ES.cia
 
           echo "=== All build files verified ==="
           ls -lh 3DS-ES.3dsx
           ls -lh 3DS-ES.smdh
           ls -lh 3DS-ES.bnr
           ls -lh 3DS-ES.elf
+          ls -lh 3DS-ES.cia
 
       - name: Upload compiled application
         uses: actions/upload-artifact@v4
@@ -257,4 +282,5 @@ jobs:
             3DS-ES.smdh
             3DS-ES.bnr
             3DS-ES.elf
+            3DS-ES.cia
           if-no-files-found: error
