@@ -49,6 +49,14 @@ jobs:
           command -v bannertool || true
           find /opt/devkitpro -name bannertool -type f 2>/dev/null
 
+      - name: Check build dependencies
+        run: |
+          echo "=== Build dependencies ==="
+          command -v cmake || true
+          command -v make
+          command -v gcc
+          python3 --version
+
       - name: Compile application
         run: make
 
