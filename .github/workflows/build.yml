@@ -26,51 +26,40 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Install makerom
+      - name: Build makerom from source
         run: |
-          python3 - <<'PY'
-          import hashlib
-          import os
-          import urllib.request
-          import zipfile
-          from pathlib import Path, PurePosixPath
-          from io import BytesIO
+          echo "=== Downloading official makerom source ==="
 
-          url = "https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.19.0/makerom-v0.19.0-ubuntu_x86_64.zip"
-          expected = "287b809dec064e0ad597e3d272c49ecb7eed41693d5ee6fef9d8a8aa24c2497e"
+          mkdir -p .tools
 
-          print("Downloading makerom v0.19.0...")
+          git clone \
+            --depth 1 \
+            --branch makerom-v0.19.0 \
+            https://github.com/3DSGuy/Project_CTR.git \
+            .tools/Project_CTR
 
-          with urllib.request.urlopen(url, timeout=60) as response:
-              data = response.read()
+          echo "=== Building dependencies ==="
+          make -C .tools/Project_CTR/makerom deps
 
-          actual = hashlib.sha256(data).hexdigest()
-          print("SHA-256:", actual)
+          echo "=== Building makerom ==="
+          make -C .tools/Project_CTR/makerom
 
-          if actual != expected:
-              raise SystemExit("ERROR: SHA-256 verification failed!")
+          echo "=== Locating executable ==="
 
-          print("SHA-256 verification successful.")
+          MAKEROM_BIN="$(find .tools/Project_CTR/makerom \
+            -type f -name makerom -executable -print -quit)"
 
-          with zipfile.ZipFile(BytesIO(data)) as archive:
-              matches = [
-                  name for name in archive.namelist()
-                  if PurePosixPath(name).name == "makerom"
-                  and not name.endswith("/")
-              ]
+          if [ -z "$MAKEROM_BIN" ]; then
+            echo "ERROR: makerom executable was not created."
+            exit 1
+          fi
 
-              if len(matches) != 1:
-                  raise SystemExit("ERROR: Unexpected makerom archive contents.")
+          mkdir -p .tools/bin
+          cp "$MAKEROM_BIN" .tools/bin/makerom
+          chmod 755 .tools/bin/makerom
 
-              binary = archive.read(matches[0])
-
-          target = Path(".tools/bin/makerom")
-          target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_bytes(binary)
-          target.chmod(0o755)
-
-          print("makerom installed at:", target.resolve())
-          PY
+          echo "=== makerom successfully built ==="
+          .tools/bin/makerom --help
 
       - name: Check CIA environment
         run: |
@@ -83,23 +72,12 @@ jobs:
           echo "=== DevkitPro ==="
           echo "DEVKITPRO=$DEVKITPRO"
           echo "DEVKITARM=$DEVKITARM"
-          echo "=== Tool directory ==="
-          ls -la /opt/devkitpro/tools/bin/ | head -30
 
       - name: Locate CIA tools
         run: |
-          echo "=== makerom file ==="
-
-          if [ -x .tools/bin/makerom ]; then
-            ls -l .tools/bin/makerom
-            echo "=== makerom help ==="
-            ./.tools/bin/makerom --help || true
-          else
-            echo "ERROR: makerom executable not found!"
-            ls -la .tools/bin/ || true
-            exit 1
-          fi
-
+          echo "=== makerom ==="
+          command -v makerom || true
+          ./.tools/bin/makerom --help
           echo "=== bannertool ==="
           command -v bannertool || echo "bannertool not installed yet"
 
