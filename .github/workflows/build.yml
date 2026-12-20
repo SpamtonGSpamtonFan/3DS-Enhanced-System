@@ -40,6 +40,7 @@ jobs:
           expected = "287b809dec064e0ad597e3d272c49ecb7eed41693d5ee6fef9d8a8aa24c2497e"
 
           print("Downloading makerom v0.19.0...")
+
           with urllib.request.urlopen(url, timeout=60) as response:
               data = response.read()
 
@@ -68,10 +69,7 @@ jobs:
           target.write_bytes(binary)
           target.chmod(0o755)
 
-          with open(os.environ["GITHUB_PATH"], "a") as path_file:
-              path_file.write(str(target.resolve()) + "\n")
-
-          print("makerom installed successfully.")
+          print("makerom installed at:", target.resolve())
           PY
 
       - name: Check CIA environment
@@ -90,11 +88,20 @@ jobs:
 
       - name: Locate CIA tools
         run: |
-          echo "=== makerom ==="
-          command -v makerom
-          makerom --help || true
+          echo "=== makerom file ==="
+
+          if [ -x .tools/bin/makerom ]; then
+            ls -l .tools/bin/makerom
+            echo "=== makerom help ==="
+            ./.tools/bin/makerom --help || true
+          else
+            echo "ERROR: makerom executable not found!"
+            ls -la .tools/bin/ || true
+            exit 1
+          fi
+
           echo "=== bannertool ==="
-          command -v bannertool || true
+          command -v bannertool || echo "bannertool not installed yet"
 
       - name: Check build dependencies
         run: |
