@@ -28,6 +28,37 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
+      - name: Inspect repository files
+        run: |
+          echo "=== Repository root ==="
+          pwd
+          ls -la
+
+          echo "=== Source directory ==="
+          if [ -d src ]; then
+            ls -la src/
+          else
+            echo "ERROR: src directory not found."
+            exit 1
+          fi
+
+          echo "=== Search for feature files ==="
+          find . -type f -iname '*features*' -print
+
+          echo "=== Verify required source files ==="
+          test -f src/main.c
+          test -f src/ui.h
+
+          if [ ! -f src/features.h ]; then
+            echo "ERROR: src/features.h is missing."
+            exit 1
+          fi
+
+          echo "All required source files exist."
+
+          echo "=== Verify include declaration ==="
+          grep -n 'features.h' src/ui.h
+
       - name: Build makerom from source
         run: |
           echo "=== Downloading official makerom source ==="
@@ -70,11 +101,11 @@ jobs:
         run: |
           echo "=== Downloading bannertool ==="
 
+          mkdir -p .tools/bin
+
           curl -fsSL "$BANNERTOOL_URL" -o /tmp/bannertool.zip
 
           echo "$BANNERTOOL_SHA256  /tmp/bannertool.zip" | sha256sum -c -
-
-          echo "=== Extracting bannertool ==="
 
           unzip -oj /tmp/bannertool.zip \
             'linux-x86_64/bannertool' \
@@ -168,23 +199,16 @@ jobs:
 
       - name: Create application banner
         run: |
-          echo "=== Creating 3DS-ES banner ==="
-
           .tools/bin/bannertool makebanner \
             -i 3DS-ES-banner.png \
             -a 3DS-ES-silence.wav \
             -o 3DS-ES.bnr
 
-          echo "=== Verifying banner ==="
           test -s 3DS-ES.bnr
-          ls -lh 3DS-ES.bnr
 
       - name: Create application SMDH
         run: |
-          echo "=== Checking application icon ==="
           test -s 3DS-ES-icon-placeholder.png
-
-          echo "=== Creating 3DS-ES SMDH ==="
 
           .tools/bin/bannertool makesmdh \
             -s "3DS-ES" \
@@ -195,51 +219,14 @@ jobs:
             -f visible \
             -o 3DS-ES.smdh
 
-          echo "=== Verifying SMDH ==="
           test -s 3DS-ES.smdh
-          ls -lh 3DS-ES.smdh
-
-      - name: Check CIA environment
-        run: |
-          echo "=== System ==="
-          uname -m
-
-          echo "=== Development tools ==="
-          command -v make
-          command -v gcc
-          command -v git
-
-          echo "=== DevkitPro ==="
-          echo "DEVKITPRO=$DEVKITPRO"
-          echo "DEVKITARM=$DEVKITARM"
-
-      - name: Locate CIA tools
-        run: |
-          echo "=== makerom ==="
-          test -x .tools/bin/makerom
-          echo "makerom is available."
-
-          echo "=== bannertool ==="
-          test -x .tools/bin/bannertool
-          echo "bannertool is available."
-
-      - name: Check build dependencies
-        run: |
-          echo "=== Build dependencies ==="
-          command -v cmake || true
-          command -v make
-          command -v gcc
-          python3 --version
 
       - name: Compile application
         run: make
 
       - name: Create CIA package
         run: |
-          echo "=== Checking CIA configuration ==="
           test -s cia/3DS-ES.rsf
-
-          echo "=== Creating 3DS-ES CIA ==="
 
           .tools/bin/makerom \
             -f cia \
@@ -252,21 +239,81 @@ jobs:
             -banner 3DS-ES.bnr \
             -desc app:4
 
-          echo "=== CIA package created ==="
           test -s 3DS-ES.cia
-          ls -lh 3DS-ES.cia
+
+      - name: Validate CIA structure
+        run: |
+          python3 - <<'PY'
+          import os
+          import struct
+          import sys
+
+          path = "3DS-ES.cia"
+
+          if not os.path.isfile(path):
+              sys.exit("ERROR: CIA file is missing.")
+
+          file_size = os.path.getsize(path)
+
+          if file_size < 0x2020:
+              sys.exit("ERROR: CIA file is too small.")
+
+          with open(path, "rb") as f:
+              header = f.read(0x2020)
+
+          if len(header) != 0x2020:
+              sys.exit("ERROR: CIA header is incomplete.")
+
+          header_size, cert_size, ticket_size, tmd_size, meta_size, content_size = \
+              struct.unpack_from("<6I", header, 0)
+
+          if header_size != 0x2020:
+              sys.exit("ERROR: Unexpected CIA header size.")
+
+          alignment = 0x40
+
+          def align(value):
+              return (value + alignment - 1) & ~(alignment - 1)
+
+          cert_offset = align(header_size)
+          ticket_offset = align(cert_offset + cert_size)
+          tmd_offset = align(ticket_offset + ticket_size)
+          content_offset = align(tmd_offset + tmd_size)
+          meta_offset = align(content_offset + content_size)
+          expected_end = meta_offset + meta_size
+
+          print(f"CIA file size: {file_size} bytes")
+          print(f"Header size: {header_size:#x}")
+          print(f"Certificate size: {cert_size}")
+          print(f"Ticket size: {ticket_size}")
+          print(f"TMD size: {tmd_size}")
+          print(f"Content size: {content_size}")
+          print(f"Metadata size: {meta_size}")
+
+          if not cert_size or not ticket_size or not tmd_size:
+              sys.exit("ERROR: Required CIA sections are empty.")
+
+          if not content_size:
+              sys.exit("ERROR: CIA has no content.")
+
+          if expected_end > file_size:
+              sys.exit("ERROR: CIA sections exceed file size.")
+
+          if not (header[0x20] & 0x80):
+              sys.exit("ERROR: Application content index 0 is not marked present.")
+
+          print("CIA structural validation passed.")
+          PY
 
       - name: Verify build output
         run: |
-          echo "=== Verifying build files ==="
-
           test -s 3DS-ES.3dsx
           test -s 3DS-ES.smdh
           test -s 3DS-ES.bnr
           test -s 3DS-ES.elf
           test -s 3DS-ES.cia
 
-          echo "=== All build files verified ==="
+          echo "=== Build files verified ==="
           ls -lh 3DS-ES.3dsx
           ls -lh 3DS-ES.smdh
           ls -lh 3DS-ES.bnr
