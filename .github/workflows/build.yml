@@ -25,11 +25,12 @@ jobs:
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
-                - name: Check CIA tools
-          run: |
-            echo "Checking CIA build tools..."
-            command -v makerom || echo "makerom not found"
-            command -v bannertool || echo "bannertool not found"
+
+      - name: Check CIA tools
+        run: |
+          echo "Checking CIA build tools..."
+          command -v makerom || echo "makerom not found"
+          command -v bannertool || echo "bannertool not found"
 
       - name: Compile application
         run: make
