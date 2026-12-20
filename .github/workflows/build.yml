@@ -86,6 +86,9 @@ jobs:
           echo "bannertool is installed and executable."
 
       - name: Create application SMDH
+      run: |
+        echo "=== Checking application icon ==="    
+      - name: Create application SMDH
         run: |
           echo "=== Checking application icon ==="
           test -s 3DS-ES-icon-placeholder.png
