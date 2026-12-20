@@ -26,7 +26,7 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-       - name: Check CIA environment
+      - name: Check CIA environment
         run: |
           echo "=== System ==="
           uname -m
@@ -39,7 +39,7 @@ jobs:
           echo "DEVKITARM=$DEVKITARM"
           echo "=== Tool directory ==="
           ls -la /opt/devkitpro/tools/bin/ | head -30
-          
+
       - name: Compile application
         run: make
 
