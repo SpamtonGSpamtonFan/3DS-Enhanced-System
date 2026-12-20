@@ -10,6 +10,7 @@ on:
       - 'src/**'
       - 'Makefile'
       - '.github/workflows/build.yml'
+      - '3DS-ES-icon-placeholder.png'
 
 permissions:
   contents: read
@@ -84,6 +85,26 @@ jobs:
           test -x .tools/bin/bannertool
           echo "bannertool is installed and executable."
 
+      - name: Create application SMDH
+        run: |
+          echo "=== Checking application icon ==="
+          test -s 3DS-ES-icon-placeholder.png
+
+          echo "=== Creating 3DS-ES SMDH ==="
+
+          .tools/bin/bannertool makesmdh \
+            -s "3DS-ES" \
+            -l "3DS Enhanced System" \
+            -p "3DS-ES Project" \
+            -i 3DS-ES-icon-placeholder.png \
+            -r regionfree \
+            -f visible \
+            -o 3DS-ES.smdh
+
+          echo "=== Verifying SMDH ==="
+          test -s 3DS-ES.smdh
+          ls -lh 3DS-ES.smdh
+
       - name: Check CIA environment
         run: |
           echo "=== System ==="
@@ -120,11 +141,15 @@ jobs:
         run: make
 
       - name: Verify build output
-        run: test -s 3DS-ES.3dsx
+        run: |
+          test -s 3DS-ES.3dsx
+          test -s 3DS-ES.smdh
 
       - name: Upload compiled application
         uses: actions/upload-artifact@v4
         with:
-          name: 3DS-ES-Homebrew
-          path: 3DS-ES.3dsx
+          name: 3DS-ES-Development-Files
+          path: |
+            3DS-ES.3dsx
+            3DS-ES.smdh
           if-no-files-found: error
