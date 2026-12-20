@@ -2,9 +2,8 @@
 #ifndef THREE_DS_ES_FEATURES_H
 #define THREE_DS_ES_FEATURES_H
 
-#include <3ds.h>
-#include <citro2d.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 /*
  * 3DS Enhanced System
@@ -26,7 +25,7 @@ typedef enum
     FEATURE_COUNT
 } ES_FeatureID;
 
-/* Feature information */
+/* Main feature information */
 typedef struct
 {
     ES_FeatureID id;
@@ -34,6 +33,14 @@ typedef struct
     const char *description;
     const char *status;
 } ES_Feature;
+
+/* Submenu information */
+typedef struct
+{
+    const char *name;
+    const char *description;
+    const char *status;
+} ES_SubmenuItem;
 
 /* Main feature definitions */
 static const ES_Feature es_features[FEATURE_COUNT] =
@@ -76,6 +83,140 @@ static const ES_Feature es_features[FEATURE_COUNT] =
     }
 };
 
+/* HOME Menu submenu */
+static const ES_SubmenuItem es_home_menu[] =
+{
+    {
+        "Folder Management",
+        "Manage HOME Menu folders.",
+        "Planned"
+    },
+    {
+        "Icon Limits",
+        "Explore expanded icon limits.",
+        "Planned"
+    },
+    {
+        "Compatibility",
+        "Check HOME Menu compatibility.",
+        "Planned"
+    }
+};
+
+/* Badge Manager submenu */
+static const ES_SubmenuItem es_badge_manager[] =
+{
+    {
+        "Browse Badges",
+        "Browse installed badge collections.",
+        "Planned"
+    },
+    {
+        "Collection Storage",
+        "Manage badge collection capacity.",
+        "Planned"
+    },
+    {
+        "Badge Placement",
+        "Manage badge placement.",
+        "Planned"
+    }
+};
+
+/* System Settings submenu */
+static const ES_SubmenuItem es_system_settings[] =
+{
+    {
+        "Storage Information",
+        "View storage sizes and information.",
+        "Planned"
+    },
+    {
+        "Proxy Profiles",
+        "Manage saved proxy profiles.",
+        "Planned"
+    },
+    {
+        "Network Settings",
+        "View network configuration.",
+        "Planned"
+    }
+};
+
+/* Screen Streaming submenu */
+static const ES_SubmenuItem es_screen_streaming[] =
+{
+    {
+        "Connection Setup",
+        "Prepare a wireless connection.",
+        "Planned"
+    },
+    {
+        "QR Code",
+        "Prepare mobile connection pairing.",
+        "Planned"
+    },
+    {
+        "Receiver Information",
+        "View streaming requirements.",
+        "Planned"
+    }
+};
+
+/* Discord submenu */
+static const ES_SubmenuItem es_discord[] =
+{
+    {
+        "Link Account",
+        "Prepare secure account linking.",
+        "Planned"
+    },
+    {
+        "Connection Status",
+        "View account connection status.",
+        "Planned"
+    },
+    {
+        "Privacy Information",
+        "Learn about secure account access.",
+        "Planned"
+    }
+};
+
+/* System Updates submenu */
+static const ES_SubmenuItem es_system_updates[] =
+{
+    {
+        "Check for Updates",
+        "Check for available releases.",
+        "Planned"
+    },
+    {
+        "Release Information",
+        "View version and release details.",
+        "Planned"
+    },
+    {
+        "Update Safety",
+        "View update verification information.",
+        "Planned"
+    }
+};
+
+/* Number of submenu entries per feature */
+#define ES_SUBMENU_ITEM_COUNT 3
+
+/* All submenu collections */
+static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
+{
+    es_home_menu,
+    es_badge_manager,
+    es_system_settings,
+    es_screen_streaming,
+    es_discord,
+    es_system_updates
+};
+
 /* Check whether a feature identifier is valid. */
 static inline bool es_feature_is_valid(int id)
 {
@@ -89,6 +230,30 @@ static inline const ES_Feature *es_feature_get(int id)
         return NULL;
 
     return &es_features[id];
+}
+
+/* Get the number of submenu entries. */
+static inline int es_submenu_count(int feature_id)
+{
+    if (!es_feature_is_valid(feature_id))
+        return 0;
+
+    return ES_SUBMENU_ITEM_COUNT;
+}
+
+/* Get a submenu entry safely. */
+static inline const ES_SubmenuItem *es_submenu_get(
+    int feature_id,
+    int item_id
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return NULL;
+
+    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+        return NULL;
+
+    return &es_submenus[feature_id][item_id];
 }
 
 #endif
