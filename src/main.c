@@ -22,10 +22,10 @@ static void move_selection(int direction)
 
     if (selected_item < 0)
     {
-        selected_item = UI_MENU_COUNT - 1;
+        selected_item = FEATURE_COUNT - 1;
     }
 
-    if (selected_item >= UI_MENU_COUNT)
+    if (selected_item >= FEATURE_COUNT)
     {
         selected_item = 0;
     }
@@ -41,7 +41,7 @@ static void handle_touch(void)
     const int item_spacing = 29;
     const int item_height = 25;
 
-    for (int i = 0; i < UI_MENU_COUNT; i++)
+    for (int i = 0; i < FEATURE_COUNT; i++)
     {
         int item_y = first_item_y + (i * item_spacing);
 
@@ -83,37 +83,25 @@ int main(int argc, char *argv[])
         if (!feature_open)
         {
             if (keys & KEY_UP)
-            {
                 move_selection(-1);
-            }
 
             if (keys & KEY_DOWN)
-            {
                 move_selection(1);
-            }
 
             if (keys & KEY_A)
-            {
                 feature_open = true;
-            }
 
             if (keys & KEY_TOUCH)
-            {
                 handle_touch();
-            }
         }
         else
         {
             if (keys & KEY_B)
-            {
                 feature_open = false;
-            }
         }
 
         if (keys & KEY_START)
-        {
             break;
-        }
 
         ui_render(selected_item, feature_open);
 
