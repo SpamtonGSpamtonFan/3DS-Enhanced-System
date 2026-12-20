@@ -12,51 +12,59 @@
 
 #include "ui.h"
 
-/* Application screens */
 typedef enum
 {
     SCREEN_MAIN_MENU = 0,
     SCREEN_FEATURE
 } AppScreen;
 
-/* Application state */
 static AppScreen current_screen = SCREEN_MAIN_MENU;
-static int selected_item = 0;
 
-/* Move selection through the main menu. */
-static void move_selection(int direction)
+static int selected_item = 0;
+static int selected_submenu = 0;
+
+static void move_main_selection(int direction)
 {
     selected_item += direction;
 
     if (selected_item < 0)
-    {
         selected_item = FEATURE_COUNT - 1;
-    }
 
     if (selected_item >= FEATURE_COUNT)
-    {
         selected_item = 0;
-    }
 }
 
-/* Open the selected feature. */
+static void move_submenu_selection(int direction)
+{
+    int count = es_submenu_count(selected_item);
+
+    if (count <= 0)
+        return;
+
+    selected_submenu += direction;
+
+    if (selected_submenu < 0)
+        selected_submenu = count - 1;
+
+    if (selected_submenu >= count)
+        selected_submenu = 0;
+}
+
 static void open_selected_feature(void)
 {
     if (es_feature_get(selected_item) == NULL)
-    {
         return;
-    }
 
+    selected_submenu = 0;
     current_screen = SCREEN_FEATURE;
 }
 
-/* Return to the main menu. */
 static void return_to_main_menu(void)
 {
     current_screen = SCREEN_MAIN_MENU;
+    selected_submenu = 0;
 }
 
-/* Handle touchscreen selection. */
 static void handle_touch(void)
 {
     touchPosition touch;
@@ -84,40 +92,33 @@ static void handle_touch(void)
     }
 }
 
-/* Handle main menu input. */
 static void handle_main_menu_input(u32 keys)
 {
     if (keys & KEY_UP)
-    {
-        move_selection(-1);
-    }
+        move_main_selection(-1);
 
     if (keys & KEY_DOWN)
-    {
-        move_selection(1);
-    }
+        move_main_selection(1);
 
     if (keys & KEY_A)
-    {
         open_selected_feature();
-    }
 
     if (keys & KEY_TOUCH)
-    {
         handle_touch();
-    }
 }
 
-/* Handle feature screen input. */
 static void handle_feature_input(u32 keys)
 {
+    if (keys & KEY_UP)
+        move_submenu_selection(-1);
+
+    if (keys & KEY_DOWN)
+        move_submenu_selection(1);
+
     if (keys & KEY_B)
-    {
         return_to_main_menu();
-    }
 }
 
-/* Main application entry point. */
 int main(int argc, char *argv[])
 {
     (void)argc;
@@ -139,9 +140,7 @@ int main(int argc, char *argv[])
         u32 keys = hidKeysDown();
 
         if (keys & KEY_START)
-        {
             break;
-        }
 
         switch (current_screen)
         {
