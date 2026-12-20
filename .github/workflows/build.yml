@@ -1,246 +1,4 @@
 
-name: 3DS-ES Build
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'src/**'
-      - 'Makefile'
-      - '.github/workflows/build.yml'
-      - '3DS-ES-icon-placeholder.png'
-      - 'cia/**'
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    name: Compile Nintendo 3DS Application
-    runs-on: ubuntu-latest
-
-    container:
-      image: devkitpro/devkitarm:20260610
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Inspect repository files
-        run: |
-          echo "=== Repository root ==="
-          pwd
-          ls -la
-
-          echo "=== Source directory ==="
-          if [ -d src ]; then
-            ls -la src/
-          else
-            echo "ERROR: src directory not found."
-            exit 1
-          fi
-
-          echo "=== Search for feature files ==="
-          find . -type f -iname '*features*' -print
-
-          echo "=== Verify required source files ==="
-          test -f src/main.c
-          test -f src/ui.h
-
-          if [ ! -f src/features.h ]; then
-            echo "ERROR: src/features.h is missing."
-            exit 1
-          fi
-
-          echo "All required source files exist."
-
-          echo "=== Verify include declaration ==="
-          grep -n 'features.h' src/ui.h
-
-      - name: Build makerom from source
-        run: |
-          echo "=== Downloading official makerom source ==="
-
-          mkdir -p .tools
-
-          git clone \
-            --depth 1 \
-            --branch makerom-v0.19.0 \
-            https://github.com/3DSGuy/Project_CTR.git \
-            .tools/Project_CTR
-
-          echo "=== Building dependencies ==="
-          make -C .tools/Project_CTR/makerom deps
-
-          echo "=== Building makerom ==="
-          make -C .tools/Project_CTR/makerom
-
-          echo "=== Locating executable ==="
-
-          MAKEROM_BIN="$(find .tools/Project_CTR/makerom \
-            -type f -name makerom -executable -print -quit)"
-
-          if [ -z "$MAKEROM_BIN" ]; then
-            echo "ERROR: makerom executable was not created."
-            exit 1
-          fi
-
-          mkdir -p .tools/bin
-          cp "$MAKEROM_BIN" .tools/bin/makerom
-          chmod 755 .tools/bin/makerom
-
-          echo "=== makerom successfully built ==="
-          .tools/bin/makerom -help || true
-
-      - name: Install bannertool
-        env:
-          BANNERTOOL_URL: https://github.com/Epicpkmn11/bannertool/releases/download/v1.2.2/bannertool.zip
-          BANNERTOOL_SHA256: e4259c08fe8944ebadd5f4b96f9a8603e5427338074cfc46323fbbc3410d51ed
-        run: |
-          echo "=== Downloading bannertool ==="
-
-          mkdir -p .tools/bin
-
-          curl -fsSL "$BANNERTOOL_URL" -o /tmp/bannertool.zip
-
-          echo "$BANNERTOOL_SHA256  /tmp/bannertool.zip" | sha256sum -c -
-
-          unzip -oj /tmp/bannertool.zip \
-            'linux-x86_64/bannertool' \
-            -d .tools/bin
-
-          chmod 755 .tools/bin/bannertool
-
-          echo "=== Checking bannertool ==="
-          test -x .tools/bin/bannertool
-          echo "bannertool is installed and executable."
-
-      - name: Create placeholder banner assets
-        run: |
-          echo "=== Creating placeholder banner ==="
-
-          python3 - <<'PY'
-          import struct
-          import zlib
-          import wave
-
-          width, height = 256, 128
-
-          font = {
-              "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
-              "D": ["11100", "10010", "10001", "10001", "10001", "10010", "11100"],
-              "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-              "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
-              "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-          }
-
-          pixels = bytearray()
-
-          for y in range(height):
-              pixels.append(0)
-              for x in range(width):
-                  r, g, b = 12, 24, 48
-
-                  if (116 <= x <= 139 and 48 <= y <= 79) or \
-                     (100 <= x <= 155 and 58 <= y <= 69):
-                      r, g, b = 35, 220, 205
-
-                  pixels.extend((r, g, b, 255))
-
-          def draw_text(text, start_x, start_y, scale):
-              for char in text:
-                  for gy, line in enumerate(font[char]):
-                      for gx, bit in enumerate(line):
-                          if bit == "1":
-                              for sy in range(scale):
-                                  for sx in range(scale):
-                                      x = start_x + gx * scale + sx
-                                      y = start_y + gy * scale + sy
-                                      offset = y * (1 + width * 4) + 1 + x * 4
-                                      pixels[offset:offset + 4] = bytes((70, 220, 210, 255))
-                  start_x += 6 * scale
-
-          draw_text("3DS-ES", 88, 94, 2)
-
-          def png_chunk(kind, data):
-              body = kind + data
-              return (
-                  struct.pack(">I", len(data))
-                  + body
-                  + struct.pack(">I", zlib.crc32(body) & 0xffffffff)
-              )
-
-          png = (
-              b"\x89PNG\r\n\x1a\n"
-              + png_chunk(
-                  b"IHDR",
-                  struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-              )
-              + png_chunk(b"IDAT", zlib.compress(bytes(pixels)))
-              + png_chunk(b"IEND", b"")
-          )
-
-          with open("3DS-ES-banner.png", "wb") as file:
-              file.write(png)
-
-          with wave.open("3DS-ES-silence.wav", "wb") as audio:
-              audio.setnchannels(2)
-              audio.setsampwidth(2)
-              audio.setframerate(22050)
-              audio.writeframes(b"\x00\x00\x00\x00" * 22050)
-
-          print("Banner image and silent audio created.")
-          PY
-
-          test -s 3DS-ES-banner.png
-          test -s 3DS-ES-silence.wav
-
-      - name: Create application banner
-        run: |
-          .tools/bin/bannertool makebanner \
-            -i 3DS-ES-banner.png \
-            -a 3DS-ES-silence.wav \
-            -o 3DS-ES.bnr
-
-          test -s 3DS-ES.bnr
-
-      - name: Create application SMDH
-        run: |
-          test -s 3DS-ES-icon-placeholder.png
-
-          .tools/bin/bannertool makesmdh \
-            -s "3DS-ES" \
-            -l "3DS Enhanced System" \
-            -p "3DS-ES Project" \
-            -i 3DS-ES-icon-placeholder.png \
-            -r regionfree \
-            -f visible \
-            -o 3DS-ES.smdh
-
-          test -s 3DS-ES.smdh
-
-      - name: Compile application
-        run: make
-
-      - name: Create CIA package
-        run: |
-          test -s cia/3DS-ES.rsf
-
-          .tools/bin/makerom \
-            -f cia \
-            -o 3DS-ES.cia \
-            -rsf cia/3DS-ES.rsf \
-            -target t \
-            -exefslogo \
-            -elf 3DS-ES.elf \
-            -icon 3DS-ES.smdh \
-            -banner 3DS-ES.bnr \
-            -desc app:4
-
-          test -s 3DS-ES.cia
-
       - name: Validate CIA structure
         run: |
           python3 - <<'PY'
@@ -255,20 +13,22 @@ jobs:
 
           file_size = os.path.getsize(path)
 
-          if file_size < 0x2020:
-              sys.exit("ERROR: CIA file is too small.")
-
           with open(path, "rb") as f:
               header = f.read(0x2020)
 
           if len(header) != 0x2020:
               sys.exit("ERROR: CIA header is incomplete.")
 
-          header_size, cert_size, ticket_size, tmd_size, meta_size, content_size = \
-              struct.unpack_from("<6I", header, 0)
-
-          if header_size != 0x2020:
-              sys.exit("ERROR: Unexpected CIA header size.")
+          (
+              header_size,
+              cia_type,
+              version,
+              cert_size,
+              ticket_size,
+              tmd_size,
+              meta_size,
+              content_size
+          ) = struct.unpack_from("<IHHIIIIQ", header, 0)
 
           alignment = 0x40
 
@@ -280,54 +40,35 @@ jobs:
           tmd_offset = align(ticket_offset + ticket_size)
           content_offset = align(tmd_offset + tmd_size)
           meta_offset = align(content_offset + content_size)
+
           expected_end = meta_offset + meta_size
 
-          print(f"CIA file size: {file_size} bytes")
-          print(f"Header size: {header_size:#x}")
-          print(f"Certificate size: {cert_size}")
-          print(f"Ticket size: {ticket_size}")
-          print(f"TMD size: {tmd_size}")
-          print(f"Content size: {content_size}")
-          print(f"Metadata size: {meta_size}")
+          print("=== CIA structure ===")
+          print(f"File size:       {file_size} bytes")
+          print(f"Header size:     {header_size}")
+          print(f"CIA type:        {cia_type}")
+          print(f"Version:         {version}")
+          print(f"Certificate:     {cert_size} bytes")
+          print(f"Ticket:          {ticket_size} bytes")
+          print(f"TMD:             {tmd_size} bytes")
+          print(f"Content:         {content_size} bytes")
+          print(f"Metadata:        {meta_size} bytes")
+          print(f"Expected end:    {expected_end} bytes")
+
+          if header_size != 0x2020:
+              sys.exit("ERROR: Invalid CIA header size.")
 
           if not cert_size or not ticket_size or not tmd_size:
-              sys.exit("ERROR: Required CIA sections are empty.")
+              sys.exit("ERROR: Required CIA section is empty.")
 
           if not content_size:
-              sys.exit("ERROR: CIA has no content.")
+              sys.exit("ERROR: CIA contains no application content.")
 
           if expected_end > file_size:
               sys.exit("ERROR: CIA sections exceed file size.")
 
           if not (header[0x20] & 0x80):
-              sys.exit("ERROR: Application content index 0 is not marked present.")
+              sys.exit("ERROR: Main application content is not marked present.")
 
           print("CIA structural validation passed.")
           PY
-
-      - name: Verify build output
-        run: |
-          test -s 3DS-ES.3dsx
-          test -s 3DS-ES.smdh
-          test -s 3DS-ES.bnr
-          test -s 3DS-ES.elf
-          test -s 3DS-ES.cia
-
-          echo "=== Build files verified ==="
-          ls -lh 3DS-ES.3dsx
-          ls -lh 3DS-ES.smdh
-          ls -lh 3DS-ES.bnr
-          ls -lh 3DS-ES.elf
-          ls -lh 3DS-ES.cia
-
-      - name: Upload compiled application
-        uses: actions/upload-artifact@v4
-        with:
-          name: 3DS-ES-Development-Files
-          path: |
-            3DS-ES.3dsx
-            3DS-ES.smdh
-            3DS-ES.bnr
-            3DS-ES.elf
-            3DS-ES.cia
-          if-no-files-found: error
