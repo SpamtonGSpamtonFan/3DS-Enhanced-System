@@ -65,7 +65,7 @@ static void return_to_main_menu(void)
     selected_submenu = 0;
 }
 
-static void handle_touch(void)
+static void handle_main_menu_touch(void)
 {
     touchPosition touch;
     hidTouchRead(&touch);
@@ -104,7 +104,7 @@ static void handle_main_menu_input(u32 keys)
         open_selected_feature();
 
     if (keys & KEY_TOUCH)
-        handle_touch();
+        handle_main_menu_touch();
 }
 
 static void handle_feature_input(u32 keys)
@@ -156,6 +156,8 @@ int main(int argc, char *argv[])
                 return_to_main_menu();
                 break;
         }
+
+        ui_set_submenu_selection(selected_submenu);
 
         ui_render(
             selected_item,
