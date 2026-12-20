@@ -1,65 +1,99 @@
 
 .SUFFIXES:
 
+.PHONY: all clean
+
 ifeq ($(strip $(DEVKITARM)),)
-$(error "DEVKITARM is not set")
+$(error "Please set DEVKITARM in your environment.")
 endif
 
 TOPDIR ?= $(CURDIR)
 
 include $(DEVKITARM)/3ds_rules
 
+#----------------------------------------------------------
 # Project configuration
+#----------------------------------------------------------
+
 TARGET := 3DS-ES
 BUILD := build
 
 SOURCES := src
 DATA :=
-INCLUDES :=
+INCLUDES := src
+GRAPHICS :=
+GFXBUILD := $(BUILD)
 
 APP_TITLE := 3DS Enhanced System
-APP_DESCRIPTION := Initial development test
+APP_DESCRIPTION := Enhanced System
 APP_AUTHOR := 3DS-ES Project
 
-# Architecture
+ICON := 3DS-ES-icon-placeholder.png
+
+#----------------------------------------------------------
+# Nintendo 3DS compiler settings
+#----------------------------------------------------------
+
 ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
-# Compiler options
-CFLAGS := -g -Wall -Wextra -O2 \
-          -mword-relocations \
+CFLAGS := -g -Wall -Wextra -O2 -mword-relocations \
           -ffunction-sections \
           $(ARCH)
 
 CFLAGS += $(INCLUDE) -D__3DS__
 
+CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
+
 ASFLAGS := -g $(ARCH)
 
-# Linker options
-LDFLAGS = -specs=3dsx.specs -g $(ARCH) \
-          -Wl,-Map,$(notdir $*.map)
+LDFLAGS := -specs=3dsx.specs -g $(ARCH) \
+           -Wl,-Map,$(notdir $*.map)
 
-LIBS := -lctru -lm
-LIBDIRS := $(CTRULIB)
+# Citro2D and Citro3D for the graphical interface
+LIBS := -lcitro2d -lcitro3d -lctru -lm
 
+LIBDIRS := $(PORTLIBS) $(CTRULIB)
+
+#----------------------------------------------------------
 # Build configuration
+#----------------------------------------------------------
+
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
 export OUTPUT := $(CURDIR)/$(TARGET)
 export TOPDIR := $(CURDIR)
-export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+
+export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
+                $(foreach dir,$(GRAPHICS),$(CURDIR)/$(dir)) \
+                $(foreach dir,$(DATA),$(CURDIR)/$(dir))
+
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+SFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 
-# Select the correct linker driver
+PICAFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.v.pica)))
+SHLISTFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.shlist)))
+
+GFXFILES := $(foreach dir,$(GRAPHICS),$(notdir $(wildcard $(dir)/*.t3s)))
+BINFILES := $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
+
 ifeq ($(strip $(CPPFILES)),)
 export LD := $(CC)
 else
 export LD := $(CXX)
 endif
 
-export OFILES := $(CPPFILES:.cpp=.o) $(CFILES:.c=.o)
+export OFILES_SOURCES := $(CPPFILES:.cpp=.o) \
+                         $(CFILES:.c=.o) \
+                         $(SFILES:.s=.o)
+
+export OFILES_BIN := $(addsuffix .o,$(BINFILES)) \
+                     $(PICAFILES:.v.pica=.shbin.o) \
+                     $(SHLISTFILES:.shlist=.shbin.o)
+
+export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
 
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
                   $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
@@ -67,8 +101,17 @@ export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 
 export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-export _3DSXDEPS := $(OUTPUT).smdh
+export _3DSXDEPS := $(if $(NO_SMDH),,$(OUTPUT).smdh)
+
+export APP_ICON := $(TOPDIR)/$(ICON)
+
+ifeq ($(strip $(NO_SMDH)),)
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
+endif
+
+#----------------------------------------------------------
+# Main build
+#----------------------------------------------------------
 
 .PHONY: all clean
 
@@ -79,12 +122,21 @@ $(BUILD):
 	@mkdir -p $@
 
 clean:
-	@rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).elf $(TARGET).smdh
+	@echo "Cleaning build files..."
+	@rm -fr $(BUILD) $(TARGET).3dsx $(TARGET).smdh $(TARGET).elf
 
 else
 
+#----------------------------------------------------------
+# Build outputs
+#----------------------------------------------------------
+
 $(OUTPUT).3dsx: $(OUTPUT).elf $(_3DSXDEPS)
 
+$(OFILES_SOURCES): $(HFILES)
+
 $(OUTPUT).elf: $(OFILES)
+
+-include $(DEPSDIR)/*.d
 
 endif
