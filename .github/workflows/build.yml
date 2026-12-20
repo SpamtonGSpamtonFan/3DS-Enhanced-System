@@ -85,9 +85,99 @@ jobs:
           test -x .tools/bin/bannertool
           echo "bannertool is installed and executable."
 
-      - name: Create application SMDH
-      run: |
-        echo "=== Checking application icon ==="    
+      - name: Create placeholder banner assets
+        run: |
+          echo "=== Creating placeholder banner ==="
+
+          python3 - <<'PY'
+          import struct
+          import zlib
+          import wave
+
+          width, height = 256, 128
+
+          font = {
+              "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+              "D": ["11100", "10010", "10001", "10001", "10001", "10010", "11100"],
+              "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+              "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
+              "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+          }
+
+          pixels = bytearray()
+
+          for y in range(height):
+              pixels.append(0)
+              for x in range(width):
+                  r, g, b = 12, 24, 48
+
+                  if (116 <= x <= 139 and 48 <= y <= 79) or \
+                     (100 <= x <= 155 and 58 <= y <= 69):
+                      r, g, b = 35, 220, 205
+
+                  pixels.extend((r, g, b, 255))
+
+          def draw_text(text, start_x, start_y, scale):
+              for char in text:
+                  for gy, line in enumerate(font[char]):
+                      for gx, bit in enumerate(line):
+                          if bit == "1":
+                              for sy in range(scale):
+                                  for sx in range(scale):
+                                      x = start_x + gx * scale + sx
+                                      y = start_y + gy * scale + sy
+                                      offset = y * (1 + width * 4) + 1 + x * 4
+                                      pixels[offset:offset + 4] = bytes((70, 220, 210, 255))
+                  start_x += 6 * scale
+
+          draw_text("3DS-ES", 88, 94, 2)
+
+          def png_chunk(kind, data):
+              body = kind + data
+              return (
+                  struct.pack(">I", len(data))
+                  + body
+                  + struct.pack(">I", zlib.crc32(body) & 0xffffffff)
+              )
+
+          png = (
+              b"\x89PNG\r\n\x1a\n"
+              + png_chunk(
+                  b"IHDR",
+                  struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+              )
+              + png_chunk(b"IDAT", zlib.compress(bytes(pixels)))
+              + png_chunk(b"IEND", b"")
+          )
+
+          with open("3DS-ES-banner.png", "wb") as file:
+              file.write(png)
+
+          with wave.open("3DS-ES-silence.wav", "wb") as audio:
+              audio.setnchannels(2)
+              audio.setsampwidth(2)
+              audio.setframerate(22050)
+              audio.writeframes(b"\x00\x00\x00\x00" * 22050)
+
+          print("Banner image and silent audio created.")
+          PY
+
+          test -s 3DS-ES-banner.png
+          test -s 3DS-ES-silence.wav
+
+      - name: Create application banner
+        run: |
+          echo "=== Creating 3DS-ES banner ==="
+
+          .tools/bin/bannertool makebanner \
+            -i 3DS-ES-banner.png \
+            -a 3DS-ES-silence.wav \
+            -o 3DS-ES.bnr
+
+          echo "=== Verifying banner ==="
+          test -s 3DS-ES.bnr
+          ls -lh 3DS-ES.bnr
+
       - name: Create application SMDH
         run: |
           echo "=== Checking application icon ==="
@@ -147,6 +237,7 @@ jobs:
         run: |
           test -s 3DS-ES.3dsx
           test -s 3DS-ES.smdh
+          test -s 3DS-ES.bnr
 
       - name: Upload compiled application
         uses: actions/upload-artifact@v4
@@ -155,4 +246,5 @@ jobs:
           path: |
             3DS-ES.3dsx
             3DS-ES.smdh
+            3DS-ES.bnr
           if-no-files-found: error
