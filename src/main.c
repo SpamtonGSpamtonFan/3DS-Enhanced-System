@@ -15,7 +15,7 @@
 static int selected_item = 0;
 static bool feature_open = false;
 
-/* Update the menu selection. */
+/* Move the menu selection. */
 static void move_selection(int direction)
 {
     selected_item += direction;
@@ -28,6 +28,34 @@ static void move_selection(int direction)
     if (selected_item >= UI_MENU_COUNT)
     {
         selected_item = 0;
+    }
+}
+
+/* Handle touchscreen input on the lower screen. */
+static void handle_touch(void)
+{
+    touchPosition touch;
+    hidTouchRead(&touch);
+
+    const int first_item_y = 57;
+    const int item_spacing = 29;
+    const int item_height = 25;
+
+    for (int i = 0; i < UI_MENU_COUNT; i++)
+    {
+        int item_y = first_item_y + (i * item_spacing);
+
+        if (
+            touch.px >= 12 &&
+            touch.px <= 308 &&
+            touch.py >= item_y &&
+            touch.py < item_y + item_height
+        )
+        {
+            selected_item = i;
+            feature_open = true;
+            return;
+        }
     }
 }
 
@@ -67,6 +95,11 @@ int main(int argc, char *argv[])
             if (keys & KEY_A)
             {
                 feature_open = true;
+            }
+
+            if (keys & KEY_TOUCH)
+            {
+                handle_touch();
             }
         }
         else
