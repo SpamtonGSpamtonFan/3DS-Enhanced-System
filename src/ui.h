@@ -7,7 +7,7 @@
 #include <stdbool.h>
 #include <math.h>
 
-#include "features.h"
+#include "./features.h"
 
 #define UI_BACKGROUND C2D_Color32(18, 30, 47, 255)
 #define UI_PANEL      C2D_Color32(29, 47, 67, 255)
@@ -24,7 +24,6 @@ static C2D_TextBuf ui_text_buffer = NULL;
 static bool ui_initialized = false;
 static float ui_animation_phase = 0.0f;
 
-/* Draw text. */
 static void ui_draw_text(
     float x,
     float y,
@@ -61,7 +60,6 @@ static void ui_draw_text(
     );
 }
 
-/* Draw a filled rectangle. */
 static void ui_draw_panel(
     float x,
     float y,
@@ -80,13 +78,11 @@ static void ui_draw_panel(
     );
 }
 
-/* Animation intensity. */
 static float ui_get_animation(void)
 {
     return (sinf(ui_animation_phase) + 1.0f) * 0.5f;
 }
 
-/* Draw the upper screen. */
 static void ui_draw_top(int selected, bool feature_open)
 {
     const ES_Feature *feature = es_feature_get(selected);
@@ -160,7 +156,6 @@ static void ui_draw_top(int selected, bool feature_open)
     );
 }
 
-/* Draw the main menu. */
 static void ui_draw_bottom(int selected)
 {
     float pulse = ui_get_animation();
@@ -241,7 +236,6 @@ static void ui_draw_bottom(int selected)
     );
 }
 
-/* Draw a feature information page. */
 static void ui_draw_feature(int selected)
 {
     const ES_Feature *feature = es_feature_get(selected);
@@ -299,7 +293,6 @@ static void ui_draw_feature(int selected)
     );
 }
 
-/* Initialize the graphical interface. */
 static inline bool ui_init(void)
 {
     if (ui_initialized)
@@ -352,7 +345,6 @@ static inline bool ui_init(void)
     return true;
 }
 
-/* Render both screens. */
 static inline void ui_render(int selected, bool feature_open)
 {
     if (!ui_initialized)
@@ -384,7 +376,6 @@ static inline void ui_render(int selected, bool feature_open)
     C3D_FrameEnd(0);
 }
 
-/* Shut down the graphical interface. */
 static inline void ui_exit(void)
 {
     if (!ui_initialized)
