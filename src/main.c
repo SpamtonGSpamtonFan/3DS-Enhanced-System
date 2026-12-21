@@ -9,19 +9,56 @@
 
 #include <3ds.h>
 #include <stdbool.h>
+#include <stdlib.h>
 
 #include "ui.h"
+#include "pet.h"
 
 typedef enum
 {
     SCREEN_MAIN_MENU = 0,
-    SCREEN_FEATURE
+    SCREEN_FEATURE,
+    SCREEN_PET_PREVIEW
 } AppScreen;
 
 static AppScreen current_screen = SCREEN_MAIN_MENU;
 
 static int selected_item = 0;
 static int selected_submenu = 0;
+
+/* Temporary test pet. */
+static ES_Pet test_pet =
+{
+    .name = "Test Pet",
+
+    .width = 32,
+    .height = 32,
+
+    .idle_animation_count = 1,
+
+    .behavior = ES_PET_BEHAVIOR_RANDOM,
+
+    .movement =
+    {
+        .min_walk_seconds = 2,
+        .max_walk_seconds = 5,
+        .min_stand_seconds = 2,
+        .max_stand_seconds = 4,
+        .random_idle_enabled = true
+    },
+
+    .walk_speed = 65.0f,
+
+    /* Temporary test value: 2 minutes. */
+    .sleep_after_seconds = 120,
+
+    .can_walk = true,
+    .can_idle = true,
+    .can_sleep = true,
+    .can_react_to_touch = true
+};
+
+static ES_PetRuntime pet_runtime;
 
 static void move_main_selection(int direction)
 {
@@ -63,6 +100,12 @@ static void return_to_main_menu(void)
 {
     current_screen = SCREEN_MAIN_MENU;
     selected_submenu = 0;
+}
+
+static void open_pet_preview(void)
+{
+    ES_PetRuntime_Init(&pet_runtime, &test_pet);
+    current_screen = SCREEN_PET_PREVIEW;
 }
 
 static void handle_main_menu_touch(void)
@@ -115,8 +158,46 @@ static void handle_feature_input(u32 keys)
     if (keys & KEY_DOWN)
         move_submenu_selection(1);
 
+    if (
+        (keys & KEY_A) &&
+        selected_item == FEATURE_PET_CREATOR &&
+        selected_submenu == 0
+    )
+    {
+        open_pet_preview();
+        return;
+    }
+
     if (keys & KEY_B)
         return_to_main_menu();
+}
+
+static void handle_pet_preview_input(u32 keys)
+{
+    if (keys & KEY_B)
+    {
+        current_screen = SCREEN_FEATURE;
+        return;
+    }
+
+    if (keys & KEY_TOUCH)
+    {
+        touchPosition touch;
+        hidTouchRead(&touch);
+
+        const float pet_x = pet_runtime.position_x;
+        const float pet_y = 190.0f;
+
+        if (
+            touch.px >= pet_x &&
+            touch.px <= pet_x + test_pet.width &&
+            touch.py >= pet_y &&
+            touch.py <= pet_y + test_pet.height
+        )
+        {
+            ES_PetRuntime_Touch(&pet_runtime);
+        }
+    }
 }
 
 int main(int argc, char *argv[])
@@ -127,11 +208,15 @@ int main(int argc, char *argv[])
     gfxInitDefault();
     gfxSet3D(false);
 
+    srand((unsigned int)osGetTime());
+
     if (!ui_init())
     {
         gfxExit();
         return 1;
     }
+
+    ES_PetRuntime_Init(&pet_runtime, &test_pet);
 
     while (aptMainLoop())
     {
@@ -152,6 +237,16 @@ int main(int argc, char *argv[])
                 handle_feature_input(keys);
                 break;
 
+            case SCREEN_PET_PREVIEW:
+                handle_pet_preview_input(keys);
+
+                ES_PetRuntime_Update(
+                    &pet_runtime,
+                    1.0f / 60.0f,
+                    320.0f
+                );
+                break;
+
             default:
                 return_to_main_menu();
                 break;
@@ -159,10 +254,20 @@ int main(int argc, char *argv[])
 
         ui_set_submenu_selection(selected_submenu);
 
-        ui_render(
-            selected_item,
-            current_screen == SCREEN_FEATURE
-        );
+        if (current_screen == SCREEN_PET_PREVIEW)
+        {
+            ui_render_pet_preview(
+                selected_item,
+                &pet_runtime
+            );
+        }
+        else
+        {
+            ui_render(
+                selected_item,
+                current_screen == SCREEN_FEATURE
+            );
+        }
 
         gspWaitForVBlank();
     }
