@@ -4,7 +4,7 @@
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.2.0
+ * Version: 0.3.0
  */
 
 #include <3ds.h>
@@ -17,6 +17,9 @@
 #define MAIN_VISIBLE_ITEMS 4
 #define MAIN_ITEM_Y 58
 #define MAIN_ITEM_HEIGHT 38
+
+#define SUBMENU_ITEM_Y 53
+#define SUBMENU_ITEM_HEIGHT 51
 
 typedef enum
 {
@@ -114,20 +117,6 @@ static void move_main_selection(int direction)
 }
 
 /* =========================================================
-   FEATURE SWITCHES
-   ========================================================= */
-
-static void toggle_selected_feature(void)
-{
-    if (!es_feature_is_valid(selected_item))
-        return;
-
-    ui_feature_toggle(selected_item);
-
-    ui_dirty = true;
-}
-
-/* =========================================================
    SUBMENU NAVIGATION
    ========================================================= */
 
@@ -150,6 +139,31 @@ static void move_submenu_selection(int direction)
 }
 
 /* =========================================================
+   SUBMENU SWITCHES
+   ========================================================= */
+
+static void toggle_selected_submenu(void)
+{
+    if (!es_feature_is_valid(selected_item))
+        return;
+
+    int count = es_submenu_count(selected_item);
+
+    if (
+        selected_submenu < 0 ||
+        selected_submenu >= count
+    )
+        return;
+
+    ui_submenu_toggle(
+        selected_item,
+        selected_submenu
+    );
+
+    ui_dirty = true;
+}
+
+/* =========================================================
    SCREEN NAVIGATION
    ========================================================= */
 
@@ -159,6 +173,7 @@ static void open_selected_feature(void)
         return;
 
     selected_submenu = 0;
+
     current_screen = SCREEN_FEATURE;
 
     ui_dirty = true;
@@ -167,6 +182,7 @@ static void open_selected_feature(void)
 static void return_to_main_menu(void)
 {
     current_screen = SCREEN_MAIN_MENU;
+
     selected_submenu = 0;
 
     ui_dirty = true;
@@ -174,7 +190,10 @@ static void return_to_main_menu(void)
 
 static void open_pet_preview(void)
 {
-    ES_PetRuntime_Init(&pet_runtime, &test_pet);
+    ES_PetRuntime_Init(
+        &pet_runtime,
+        &test_pet
+    );
 
     current_screen = SCREEN_PET_PREVIEW;
 
@@ -183,6 +202,10 @@ static void open_pet_preview(void)
 
 static void open_selected_submenu(void)
 {
+    /*
+     * Pet Library currently opens the test pet preview.
+     */
+
     if (
         selected_item == FEATURE_PET_CREATOR &&
         selected_submenu == 0
@@ -223,14 +246,10 @@ static void handle_main_menu_input(u32 keys)
     }
 
     /*
-     * X toggles the currently selected feature.
+     * Main categories do not have switches.
+     * A opens the selected category.
      */
-    if (keys & KEY_X)
-        toggle_selected_feature();
 
-    /*
-     * A opens the selected feature.
-     */
     if (keys & KEY_A)
         open_selected_feature();
 }
@@ -246,6 +265,17 @@ static void handle_feature_input(u32 keys)
 
     if (keys & KEY_DOWN)
         move_submenu_selection(1);
+
+    /*
+     * X toggles only the selected submenu item.
+     */
+
+    if (keys & KEY_X)
+        toggle_selected_submenu();
+
+    /*
+     * A opens the selected submenu item.
+     */
 
     if (keys & KEY_A)
         open_selected_submenu();
@@ -263,6 +293,7 @@ static void handle_pet_preview_input(u32 keys)
     if (keys & KEY_B)
     {
         current_screen = SCREEN_FEATURE;
+
         ui_dirty = true;
 
         return;
@@ -318,7 +349,7 @@ static void handle_menu_touch(
     }
 
     /*
-     * Touch held: scrolling.
+     * Touch held: main menu scrolling.
      */
 
     if (touch_active && (held & KEY_TOUCH))
@@ -327,7 +358,8 @@ static void handle_menu_touch(
 
         hidTouchRead(&touch);
 
-        int difference = touch.py - touch_start_y;
+        int difference =
+            touch.py - touch_start_y;
 
         if (difference > 18 || difference < -18)
             touch_moved = true;
@@ -337,7 +369,8 @@ static void handle_menu_touch(
             current_screen == SCREEN_MAIN_MENU
         )
         {
-            int movement = touch.py - touch_last_y;
+            int movement =
+                touch.py - touch_last_y;
 
             if (movement <= -18)
             {
@@ -373,79 +406,105 @@ static void handle_menu_touch(
             int x = touch_start_x;
             int y = touch_start_y;
 
-            if (
-                x >= 10 &&
-                x <= 310
-            )
+            if (x >= 10 && x <= 310)
             {
-                /* MAIN MENU */
+                /* =========================================
+                   MAIN MENU TOUCH
+                   ========================================= */
 
                 if (current_screen == SCREEN_MAIN_MENU)
                 {
-                    int row =
-                        (y - MAIN_ITEM_Y) / MAIN_ITEM_HEIGHT;
-
-                    if (
-                        y >= MAIN_ITEM_Y &&
-                        row >= 0 &&
-                        row < MAIN_VISIBLE_ITEMS
-                    )
+                    if (y >= MAIN_ITEM_Y)
                     {
-                        int item = main_scroll + row;
+                        int row =
+                            (y - MAIN_ITEM_Y) /
+                            MAIN_ITEM_HEIGHT;
 
-                        if (item < FEATURE_COUNT)
+                        if (
+                            row >= 0 &&
+                            row < MAIN_VISIBLE_ITEMS
+                        )
                         {
-                            /*
-                             * Select the touched feature.
-                             */
+                            int item =
+                                main_scroll + row;
 
-                            selected_item = item;
-
-                            keep_selection_visible();
-
-                            /*
-                             * Check whether the switch
-                             * or the card was touched.
-                             */
-
-                            int switch_item =
-                                ui_feature_toggle_get_hit(
-                                    x,
-                                    y,
-                                    main_scroll
-                                );
-
-                            if (switch_item >= 0)
+                            if (item < FEATURE_COUNT)
                             {
-                                selected_item = switch_item;
+                                selected_item = item;
 
-                                toggle_selected_feature();
-                            }
-                            else
-                            {
+                                keep_selection_visible();
+
+                                /*
+                                 * Main category cards
+                                 * have no toggle.
+                                 */
+
                                 open_selected_feature();
                             }
                         }
                     }
                 }
 
-                /* FEATURE MENU */
+                /* =========================================
+                   FEATURE MENU TOUCH
+                   ========================================= */
 
                 else if (current_screen == SCREEN_FEATURE)
                 {
-                    int row = (y - 58) / 53;
-
-                    if (
-                        y >= 58 &&
-                        row >= 0 &&
-                        row < es_submenu_count(selected_item)
-                    )
+                    if (y >= SUBMENU_ITEM_Y)
                     {
-                        selected_submenu = row;
+                        int row =
+                            (y - SUBMENU_ITEM_Y) /
+                            SUBMENU_ITEM_HEIGHT;
 
-                        ui_dirty = true;
+                        int count =
+                            es_submenu_count(selected_item);
 
-                        open_selected_submenu();
+                        if (
+                            row >= 0 &&
+                            row < count
+                        )
+                        {
+                            selected_submenu = row;
+
+                            ui_set_submenu_selection(
+                                selected_submenu
+                            );
+
+                            /*
+                             * First check whether the
+                             * switch itself was touched.
+                             */
+
+                            int switch_item =
+                                ui_submenu_toggle_get_hit(
+                                    x,
+                                    y
+                                );
+
+                            if (switch_item >= 0)
+                            {
+                                selected_submenu =
+                                    switch_item;
+
+                                ui_set_submenu_selection(
+                                    selected_submenu
+                                );
+
+                                toggle_selected_submenu();
+                            }
+                            else
+                            {
+                                /*
+                                 * Otherwise open the
+                                 * selected submenu item.
+                                 */
+
+                                ui_dirty = true;
+
+                                open_selected_submenu();
+                            }
+                        }
                     }
                 }
             }
@@ -474,7 +533,6 @@ int main(int argc, char *argv[])
     if (!ui_init())
     {
         gfxExit();
-
         return 1;
     }
 
@@ -553,7 +611,8 @@ int main(int argc, char *argv[])
             u64 current_time = osGetTime();
 
             float delta_seconds =
-                (float)(current_time - previous_time) / 1000.0f;
+                (float)(current_time - previous_time) /
+                1000.0f;
 
             if (delta_seconds > 0.1f)
                 delta_seconds = 0.1f;
