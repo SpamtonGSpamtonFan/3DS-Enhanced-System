@@ -4,7 +4,7 @@
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.1.0
+ * Version: 0.2.0
  */
 
 #include <3ds.h>
@@ -35,9 +35,14 @@ static bool ui_dirty = true;
 
 static bool touch_active = false;
 static bool touch_moved = false;
+
 static int touch_start_x = 0;
 static int touch_start_y = 0;
 static int touch_last_y = 0;
+
+/* =========================================================
+   TEST PET
+   ========================================================= */
 
 static ES_Pet test_pet =
 {
@@ -67,9 +72,14 @@ static ES_Pet test_pet =
 
 static ES_PetRuntime pet_runtime;
 
+/* =========================================================
+   MAIN MENU SCROLLING
+   ========================================================= */
+
 static int get_max_main_scroll(void)
 {
     int result = FEATURE_COUNT - MAIN_VISIBLE_ITEMS;
+
     return result > 0 ? result : 0;
 }
 
@@ -99,8 +109,27 @@ static void move_main_selection(int direction)
         selected_item = 0;
 
     keep_selection_visible();
+
     ui_dirty = true;
 }
+
+/* =========================================================
+   FEATURE SWITCHES
+   ========================================================= */
+
+static void toggle_selected_feature(void)
+{
+    if (!es_feature_is_valid(selected_item))
+        return;
+
+    ui_feature_toggle(selected_item);
+
+    ui_dirty = true;
+}
+
+/* =========================================================
+   SUBMENU NAVIGATION
+   ========================================================= */
 
 static void move_submenu_selection(int direction)
 {
@@ -120,6 +149,10 @@ static void move_submenu_selection(int direction)
     ui_dirty = true;
 }
 
+/* =========================================================
+   SCREEN NAVIGATION
+   ========================================================= */
+
 static void open_selected_feature(void)
 {
     if (es_feature_get(selected_item) == NULL)
@@ -127,6 +160,7 @@ static void open_selected_feature(void)
 
     selected_submenu = 0;
     current_screen = SCREEN_FEATURE;
+
     ui_dirty = true;
 }
 
@@ -134,13 +168,16 @@ static void return_to_main_menu(void)
 {
     current_screen = SCREEN_MAIN_MENU;
     selected_submenu = 0;
+
     ui_dirty = true;
 }
 
 static void open_pet_preview(void)
 {
     ES_PetRuntime_Init(&pet_runtime, &test_pet);
+
     current_screen = SCREEN_PET_PREVIEW;
+
     ui_dirty = true;
 }
 
@@ -154,6 +191,10 @@ static void open_selected_submenu(void)
         open_pet_preview();
     }
 }
+
+/* =========================================================
+   MAIN MENU BUTTON INPUT
+   ========================================================= */
 
 static void handle_main_menu_input(u32 keys)
 {
@@ -181,9 +222,22 @@ static void handle_main_menu_input(u32 keys)
         }
     }
 
+    /*
+     * X toggles the currently selected feature.
+     */
+    if (keys & KEY_X)
+        toggle_selected_feature();
+
+    /*
+     * A opens the selected feature.
+     */
     if (keys & KEY_A)
         open_selected_feature();
 }
+
+/* =========================================================
+   FEATURE MENU BUTTON INPUT
+   ========================================================= */
 
 static void handle_feature_input(u32 keys)
 {
@@ -200,18 +254,24 @@ static void handle_feature_input(u32 keys)
         return_to_main_menu();
 }
 
+/* =========================================================
+   PET PREVIEW BUTTON INPUT
+   ========================================================= */
+
 static void handle_pet_preview_input(u32 keys)
 {
     if (keys & KEY_B)
     {
         current_screen = SCREEN_FEATURE;
         ui_dirty = true;
+
         return;
     }
 
     if (keys & KEY_TOUCH)
     {
         touchPosition touch;
+
         hidTouchRead(&touch);
 
         float pet_x = pet_runtime.position_x;
@@ -229,23 +289,42 @@ static void handle_pet_preview_input(u32 keys)
     }
 }
 
-static void handle_menu_touch(u32 down, u32 held, u32 up)
+/* =========================================================
+   TOUCH INPUT
+   ========================================================= */
+
+static void handle_menu_touch(
+    u32 down,
+    u32 held,
+    u32 up
+)
 {
+    /*
+     * Touch started.
+     */
+
     if (down & KEY_TOUCH)
     {
         touchPosition touch;
+
         hidTouchRead(&touch);
 
         touch_active = true;
         touch_moved = false;
+
         touch_start_x = touch.px;
         touch_start_y = touch.py;
         touch_last_y = touch.py;
     }
 
+    /*
+     * Touch held: scrolling.
+     */
+
     if (touch_active && (held & KEY_TOUCH))
     {
         touchPosition touch;
+
         hidTouchRead(&touch);
 
         int difference = touch.py - touch_start_y;
@@ -253,7 +332,10 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
         if (difference > 18 || difference < -18)
             touch_moved = true;
 
-        if (touch_moved && current_screen == SCREEN_MAIN_MENU)
+        if (
+            touch_moved &&
+            current_screen == SCREEN_MAIN_MENU
+        )
         {
             int movement = touch.py - touch_last_y;
 
@@ -280,6 +362,10 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
         }
     }
 
+    /*
+     * Touch released.
+     */
+
     if (touch_active && (up & KEY_TOUCH))
     {
         if (!touch_moved)
@@ -287,11 +373,17 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
             int x = touch_start_x;
             int y = touch_start_y;
 
-            if (x >= 10 && x <= 310)
+            if (
+                x >= 10 &&
+                x <= 310
+            )
             {
+                /* MAIN MENU */
+
                 if (current_screen == SCREEN_MAIN_MENU)
                 {
-                    int row = (y - MAIN_ITEM_Y) / MAIN_ITEM_HEIGHT;
+                    int row =
+                        (y - MAIN_ITEM_Y) / MAIN_ITEM_HEIGHT;
 
                     if (
                         y >= MAIN_ITEM_Y &&
@@ -303,12 +395,42 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
 
                         if (item < FEATURE_COUNT)
                         {
+                            /*
+                             * Select the touched feature.
+                             */
+
                             selected_item = item;
+
                             keep_selection_visible();
-                            open_selected_feature();
+
+                            /*
+                             * Check whether the switch
+                             * or the card was touched.
+                             */
+
+                            int switch_item =
+                                ui_feature_toggle_get_hit(
+                                    x,
+                                    y,
+                                    main_scroll
+                                );
+
+                            if (switch_item >= 0)
+                            {
+                                selected_item = switch_item;
+
+                                toggle_selected_feature();
+                            }
+                            else
+                            {
+                                open_selected_feature();
+                            }
                         }
                     }
                 }
+
+                /* FEATURE MENU */
+
                 else if (current_screen == SCREEN_FEATURE)
                 {
                     int row = (y - 58) / 53;
@@ -320,7 +442,9 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
                     )
                     {
                         selected_submenu = row;
+
                         ui_dirty = true;
+
                         open_selected_submenu();
                     }
                 }
@@ -332,12 +456,17 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
     }
 }
 
+/* =========================================================
+   MAIN
+   ========================================================= */
+
 int main(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
 
     gfxInitDefault();
+
     gfxSet3D(false);
 
     srand((unsigned int)osGetTime());
@@ -345,12 +474,20 @@ int main(int argc, char *argv[])
     if (!ui_init())
     {
         gfxExit();
+
         return 1;
     }
 
-    ES_PetRuntime_Init(&pet_runtime, &test_pet);
+    ES_PetRuntime_Init(
+        &pet_runtime,
+        &test_pet
+    );
 
     u64 previous_time = osGetTime();
+
+    /* =====================================================
+       APPLICATION LOOP
+       ===================================================== */
 
     while (aptMainLoop())
     {
@@ -363,24 +500,36 @@ int main(int argc, char *argv[])
         if (keys_down & KEY_START)
             break;
 
+        /* SCREEN INPUT */
+
         switch (current_screen)
         {
             case SCREEN_MAIN_MENU:
+
                 handle_main_menu_input(keys_down);
+
                 break;
 
             case SCREEN_FEATURE:
+
                 handle_feature_input(keys_down);
+
                 break;
 
             case SCREEN_PET_PREVIEW:
+
                 handle_pet_preview_input(keys_down);
+
                 break;
 
             default:
+
                 return_to_main_menu();
+
                 break;
         }
+
+        /* TOUCH INPUT */
 
         if (current_screen != SCREEN_PET_PREVIEW)
         {
@@ -391,7 +540,13 @@ int main(int argc, char *argv[])
             );
         }
 
-        ui_set_submenu_selection(selected_submenu);
+        /* UPDATE SUBMENU SELECTION */
+
+        ui_set_submenu_selection(
+            selected_submenu
+        );
+
+        /* PET PREVIEW */
 
         if (current_screen == SCREEN_PET_PREVIEW)
         {
@@ -416,6 +571,9 @@ int main(int argc, char *argv[])
                 &pet_runtime
             );
         }
+
+        /* NORMAL UI */
+
         else if (ui_dirty)
         {
             ui_render(
@@ -430,7 +588,12 @@ int main(int argc, char *argv[])
         gspWaitForVBlank();
     }
 
+    /* =====================================================
+       SHUTDOWN
+       ===================================================== */
+
     ui_exit();
+
     gfxExit();
 
     return 0;
