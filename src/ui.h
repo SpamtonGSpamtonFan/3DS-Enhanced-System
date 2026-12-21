@@ -8,6 +8,7 @@
 #include <math.h>
 
 #include "./features.h"
+#include "./pet.h"
 
 #define UI_BACKGROUND C2D_Color32(18, 30, 47, 255)
 #define UI_PANEL      C2D_Color32(29, 47, 67, 255)
@@ -258,6 +259,193 @@ static void ui_draw_feature(int selected)
     );
 }
 
+/* Draw the temporary pixel test pet. */
+static void ui_draw_test_pet(
+    float x,
+    float y,
+    ES_PetState state
+)
+{
+    static const char *sprite[8] =
+    {
+        "..OO....",
+        ".OFFO...",
+        "OFFWWFO.",
+        "OFFEEFO.",
+        ".OFFFO..",
+        "..OFO...",
+        ".O..O...",
+        "OO..OO.."
+    };
+
+    const float pixel_size = 4.0f;
+
+    u32 outline = C2D_Color32(48, 34, 32, 255);
+    u32 orange  = C2D_Color32(235, 133, 55, 255);
+    u32 white   = C2D_Color32(255, 235, 205, 255);
+    u32 eyes    = C2D_Color32(35, 38, 48, 255);
+
+    for (int row = 0; row < 8; row++)
+    {
+        for (int col = 0; col < 8; col++)
+        {
+            char pixel = sprite[row][col];
+
+            u32 color;
+
+            switch (pixel)
+            {
+                case 'O':
+                    color = outline;
+                    break;
+
+                case 'F':
+                    color = orange;
+                    break;
+
+                case 'W':
+                    color = white;
+                    break;
+
+                case 'E':
+                    color = eyes;
+                    break;
+
+                default:
+                    continue;
+            }
+
+            /* Small movement effect while walking. */
+            float offset_y = 0.0f;
+
+            if (
+                state == ES_PET_STATE_WALKING &&
+                row == 7 &&
+                ((int)(ui_animation_phase * 8.0f) % 2 == 0)
+            )
+            {
+                offset_y = -2.0f;
+            }
+
+            C2D_DrawRectSolid(
+                x + (float)col * pixel_size,
+                y + (float)row * pixel_size + offset_y,
+                0.0f,
+                pixel_size,
+                pixel_size,
+                color
+            );
+        }
+    }
+}
+
+static void ui_draw_pet_preview(ES_PetRuntime *runtime)
+{
+    if (runtime == NULL || runtime->active_pet == NULL)
+        return;
+
+    C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
+    C2D_SceneBegin(ui_bottom_target);
+
+    ui_draw_text(
+        16, 10, 0.50f,
+        UI_ACCENT,
+        "PET CREATOR"
+    );
+
+    ui_draw_text(
+        16, 31, 0.35f,
+        UI_MUTED,
+        runtime->active_pet->name
+    );
+
+    ui_draw_panel(12, 55, 296, 2, UI_BORDER);
+
+    ui_draw_panel(
+        12, 66, 296, 105,
+        UI_PANEL
+    );
+
+    ui_draw_text(
+        24, 76, 0.38f,
+        UI_TEXT,
+        "PET PREVIEW"
+    );
+
+    const char *state_text = "Standing";
+
+    switch (runtime->state)
+    {
+        case ES_PET_STATE_WALKING:
+            state_text = "Walking";
+            break;
+
+        case ES_PET_STATE_IDLE:
+            state_text = "Idle";
+            break;
+
+        case ES_PET_STATE_SLEEPING:
+            state_text = "Sleeping";
+            break;
+
+        case ES_PET_STATE_REACTING:
+            state_text = "Reacting!";
+            break;
+
+        default:
+            state_text = "Standing";
+            break;
+    }
+
+    ui_draw_text(
+        24, 96, 0.42f,
+        UI_ACCENT,
+        state_text
+    );
+
+    ui_draw_text(
+        24, 119, 0.32f,
+        UI_MUTED,
+        "Random behavior enabled"
+    );
+
+    ui_draw_panel(
+        0, 232, 320, 8,
+        UI_PANEL_ALT
+    );
+
+    /* Draw the pet near the bottom edge. */
+    ui_draw_test_pet(
+        runtime->position_x,
+        200.0f,
+        runtime->state
+    );
+
+    if (runtime->state == ES_PET_STATE_SLEEPING)
+    {
+        ui_draw_text(
+            runtime->position_x + 24.0f,
+            184, 0.42f,
+            UI_ACCENT,
+            "Z z z"
+        );
+    }
+
+    ui_draw_panel(12, 178, 296, 2, UI_BORDER);
+
+    ui_draw_text(
+        12, 218, 0.30f,
+        UI_TEXT,
+        "Touch pet: Wake / React"
+    );
+
+    ui_draw_text(
+        12, 233, 0.28f,
+        UI_MUTED,
+        "B: Back"
+    );
+}
+
 static inline void ui_set_submenu_selection(int selected)
 {
     if (selected < 0)
@@ -335,6 +523,33 @@ static inline void ui_render(int selected, bool feature_open)
         ui_draw_feature(selected);
     else
         ui_draw_main_menu(selected);
+
+    C3D_FrameEnd(0);
+}
+
+/* Render the dedicated pet preview screen. */
+static inline void ui_render_pet_preview(
+    int selected,
+    ES_PetRuntime *runtime
+)
+{
+    if (!ui_initialized || runtime == NULL)
+        return;
+
+    if (!es_feature_is_valid(selected))
+        selected = FEATURE_PET_CREATOR;
+
+    C2D_TextBufClear(ui_text_buffer);
+
+    ui_animation_phase += 0.045f;
+
+    if (ui_animation_phase >= 6.2831853f)
+        ui_animation_phase -= 6.2831853f;
+
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(selected, true);
+    ui_draw_pet_preview(runtime);
 
     C3D_FrameEnd(0);
 }
