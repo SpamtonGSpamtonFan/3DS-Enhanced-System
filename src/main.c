@@ -14,6 +14,10 @@
 #include "ui.h"
 #include "pet.h"
 
+#define MAIN_VISIBLE_ITEMS 4
+#define MAIN_ITEM_Y 58
+#define MAIN_ITEM_HEIGHT 38
+
 typedef enum
 {
     SCREEN_MAIN_MENU = 0,
@@ -25,13 +29,15 @@ static AppScreen current_screen = SCREEN_MAIN_MENU;
 
 static int selected_item = 0;
 static int selected_submenu = 0;
+static int main_scroll = 0;
 
 static bool ui_dirty = true;
 
 static bool touch_active = false;
 static bool touch_moved = false;
-static int touch_start_y = 0;
 static int touch_start_x = 0;
+static int touch_start_y = 0;
+static int touch_last_y = 0;
 
 static ES_Pet test_pet =
 {
@@ -61,6 +67,27 @@ static ES_Pet test_pet =
 
 static ES_PetRuntime pet_runtime;
 
+static int get_max_main_scroll(void)
+{
+    int result = FEATURE_COUNT - MAIN_VISIBLE_ITEMS;
+    return result > 0 ? result : 0;
+}
+
+static void keep_selection_visible(void)
+{
+    if (selected_item < main_scroll)
+        main_scroll = selected_item;
+
+    if (selected_item >= main_scroll + MAIN_VISIBLE_ITEMS)
+        main_scroll = selected_item - MAIN_VISIBLE_ITEMS + 1;
+
+    if (main_scroll < 0)
+        main_scroll = 0;
+
+    if (main_scroll > get_max_main_scroll())
+        main_scroll = get_max_main_scroll();
+}
+
 static void move_main_selection(int direction)
 {
     selected_item += direction;
@@ -71,6 +98,7 @@ static void move_main_selection(int direction)
     if (selected_item >= FEATURE_COUNT)
         selected_item = 0;
 
+    keep_selection_visible();
     ui_dirty = true;
 }
 
@@ -135,6 +163,24 @@ static void handle_main_menu_input(u32 keys)
     if (keys & KEY_DOWN)
         move_main_selection(1);
 
+    if (keys & KEY_LEFT)
+    {
+        if (main_scroll > 0)
+        {
+            main_scroll--;
+            ui_dirty = true;
+        }
+    }
+
+    if (keys & KEY_RIGHT)
+    {
+        if (main_scroll < get_max_main_scroll())
+        {
+            main_scroll++;
+            ui_dirty = true;
+        }
+    }
+
     if (keys & KEY_A)
         open_selected_feature();
 }
@@ -194,6 +240,7 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
         touch_moved = false;
         touch_start_x = touch.px;
         touch_start_y = touch.py;
+        touch_last_y = touch.py;
     }
 
     if (touch_active && (held & KEY_TOUCH))
@@ -205,6 +252,32 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
 
         if (difference > 18 || difference < -18)
             touch_moved = true;
+
+        if (touch_moved && current_screen == SCREEN_MAIN_MENU)
+        {
+            int movement = touch.py - touch_last_y;
+
+            if (movement <= -18)
+            {
+                if (main_scroll < get_max_main_scroll())
+                {
+                    main_scroll++;
+                    ui_dirty = true;
+                }
+
+                touch_last_y = touch.py;
+            }
+            else if (movement >= 18)
+            {
+                if (main_scroll > 0)
+                {
+                    main_scroll--;
+                    ui_dirty = true;
+                }
+
+                touch_last_y = touch.py;
+            }
+        }
     }
 
     if (touch_active && (up & KEY_TOUCH))
@@ -218,12 +291,22 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
             {
                 if (current_screen == SCREEN_MAIN_MENU)
                 {
-                    int row = (y - 52) / 25;
+                    int row = (y - MAIN_ITEM_Y) / MAIN_ITEM_HEIGHT;
 
-                    if (y >= 52 && row >= 0 && row < FEATURE_COUNT)
+                    if (
+                        y >= MAIN_ITEM_Y &&
+                        row >= 0 &&
+                        row < MAIN_VISIBLE_ITEMS
+                    )
                     {
-                        selected_item = row;
-                        open_selected_feature();
+                        int item = main_scroll + row;
+
+                        if (item < FEATURE_COUNT)
+                        {
+                            selected_item = item;
+                            keep_selection_visible();
+                            open_selected_feature();
+                        }
                     }
                 }
                 else if (current_screen == SCREEN_FEATURE)
@@ -337,7 +420,8 @@ int main(int argc, char *argv[])
         {
             ui_render(
                 selected_item,
-                current_screen == SCREEN_FEATURE
+                current_screen == SCREEN_FEATURE,
+                main_scroll
             );
 
             ui_dirty = false;
