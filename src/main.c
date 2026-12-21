@@ -70,9 +70,9 @@ static void handle_main_menu_touch(void)
     touchPosition touch;
     hidTouchRead(&touch);
 
-    const int first_item_y = 57;
-    const int item_spacing = 29;
-    const int item_height = 25;
+    const int first_item_y = 52;
+    const int item_spacing = 25;
+    const int item_height = 22;
 
     for (int i = 0; i < FEATURE_COUNT; i++)
     {
