@@ -5,6 +5,7 @@
 #include <3ds.h>
 #include <citro2d.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 #include "./features.h"
 #include "./pet.h"
@@ -143,14 +144,17 @@ static void ui_draw_scroll_indicator(
 
     char position_text[24];
 
+    int last_item = scroll_offset + visible_items;
+
+    if (last_item > total_items)
+        last_item = total_items;
+
     snprintf(
         position_text,
         sizeof(position_text),
         "%d-%d / %d",
         scroll_offset + 1,
-        scroll_offset + visible_items < total_items
-            ? scroll_offset + visible_items
-            : total_items,
+        last_item,
         total_items
     );
 
@@ -191,12 +195,7 @@ static void ui_draw_main_menu(int selected, int scroll_offset)
         );
 
         if (is_selected)
-        {
-            ui_draw_panel(
-                12, y, 5, 34,
-                UI_ACCENT
-            );
-        }
+            ui_draw_panel(12, y, 5, 34, UI_ACCENT);
 
         ui_draw_text(
             25, y + 7, 0.48f,
@@ -251,9 +250,7 @@ static void ui_draw_feature(int selected)
         );
 
         if (is_selected)
-        {
             ui_draw_panel(12, y, 5, 47, UI_ACCENT);
-        }
 
         ui_draw_text(
             25, y + 7, 0.48f,
