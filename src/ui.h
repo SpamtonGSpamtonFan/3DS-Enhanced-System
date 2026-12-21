@@ -144,8 +144,8 @@ static void ui_draw_main_menu(int selected)
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
-    ui_draw_text(16, 12, 0.52f, UI_TEXT, "MAIN MENU");
-    ui_draw_text(16, 34, 0.35f, UI_MUTED, "Choose a feature");
+    ui_draw_text(16, 8, 0.52f, UI_TEXT, "MAIN MENU");
+    ui_draw_text(16, 28, 0.35f, UI_MUTED, "Choose a feature");
 
     for (int i = 0; i < FEATURE_COUNT; i++)
     {
@@ -154,10 +154,10 @@ static void ui_draw_main_menu(int selected)
         if (feature == NULL)
             continue;
 
-        float y = 57.0f + (float)i * 29.0f;
+        float y = 52.0f + (float)i * 25.0f;
 
         ui_draw_panel(
-            12, y, 296, 25,
+            12, y, 296, 22,
             i == selected ? UI_PANEL_ALT : UI_PANEL
         );
 
@@ -166,19 +166,19 @@ static void ui_draw_main_menu(int selected)
             ui_draw_panel(
                 12, y,
                 4.0f + pulse * 3.0f,
-                25,
+                22,
                 UI_ACCENT
             );
         }
 
         ui_draw_text(
-            24, y + 5, 0.39f,
+            24, y + 4, 0.36f,
             i == selected ? UI_ACCENT : UI_TEXT,
             feature->name
         );
 
         ui_draw_text(
-            180, y + 6, 0.29f,
+            205, y + 5, 0.25f,
             UI_MUTED,
             feature->status
         );
