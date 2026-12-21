@@ -12,25 +12,28 @@
 #include "./pet.h"
 
 /* =========================================================
-   COLORS
+   COLORS AND SETTINGS
    ========================================================= */
 
 #define UI_BACKGROUND C2D_Color32(12, 23, 39, 255)
-#define UI_PANEL      C2D_Color32(25, 43, 64, 255)
-#define UI_PANEL_ALT  C2D_Color32(36, 65, 91, 255)
-#define UI_ACCENT     C2D_Color32(65, 180, 255, 255)
+#define UI_PANEL C2D_Color32(25, 43, 64, 255)
+#define UI_PANEL_ALT C2D_Color32(36, 65, 91, 255)
+#define UI_ACCENT C2D_Color32(65, 180, 255, 255)
 #define UI_ACCENT_DARK C2D_Color32(27, 105, 175, 255)
-#define UI_TEXT       C2D_Color32(242, 247, 255, 255)
-#define UI_MUTED      C2D_Color32(170, 192, 214, 255)
-#define UI_BORDER     C2D_Color32(48, 83, 117, 255)
-#define UI_GREEN      C2D_Color32(75, 215, 145, 255)
-#define UI_ORANGE     C2D_Color32(255, 181, 75, 255)
-#define UI_RED        C2D_Color32(230, 100, 110, 255)
+#define UI_TEXT C2D_Color32(242, 247, 255, 255)
+#define UI_MUTED C2D_Color32(170, 192, 214, 255)
+#define UI_BORDER C2D_Color32(48, 83, 117, 255)
+#define UI_GREEN C2D_Color32(75, 215, 145, 255)
+#define UI_ORANGE C2D_Color32(255, 181, 75, 255)
 
-#define UI_VERSION "v0.2.0"
+#define UI_VERSION "v0.3.0"
 
 #define UI_MAIN_VISIBLE_ITEMS 4
 #define UI_MAIN_ROW_HEIGHT 38
+
+#define UI_SUBMENU_CARD_Y 53
+#define UI_SUBMENU_ROW_HEIGHT 51
+#define UI_SUBMENU_CARD_HEIGHT 46
 
 /* =========================================================
    GLOBAL UI STATE
@@ -43,15 +46,8 @@ static C2D_TextBuf ui_text_buffer = NULL;
 static bool ui_initialized = false;
 static int ui_selected_submenu = 0;
 
-/*
- * Feature switches.
- * These are currently session-based.
- * Persistent saving will be added later.
- */
-static bool ui_feature_enabled[FEATURE_COUNT] =
-{
-    false, false, false, false, false, false, false
-};
+/* Independent submenu switches */
+static bool ui_submenu_enabled[FEATURE_COUNT][ES_SUBMENU_ITEM_COUNT] = {0};
 
 /* =========================================================
    TEXT
@@ -109,10 +105,6 @@ static void ui_draw_panel(
     );
 }
 
-/*
- * Rounded rectangle constructed from rectangles and circles.
- * This avoids depending on optional rounded-rectangle APIs.
- */
 static void ui_draw_rounded_panel(
     float x,
     float y,
@@ -135,51 +127,35 @@ static void ui_draw_rounded_panel(
         radius = width / 2.0f;
 
     ui_draw_panel(
-        x + radius,
-        y,
-        width - radius * 2.0f,
-        height,
+        x + radius, y,
+        width - radius * 2.0f, height,
         color
     );
 
     ui_draw_panel(
-        x,
-        y + radius,
-        width,
-        height - radius * 2.0f,
+        x, y + radius,
+        width, height - radius * 2.0f,
         color
     );
 
     C2D_DrawCircleSolid(
-        x + radius,
-        y + radius,
-        0.0f,
-        radius,
-        color
+        x + radius, y + radius, 0.0f,
+        radius, color
     );
 
     C2D_DrawCircleSolid(
-        x + width - radius,
-        y + radius,
-        0.0f,
-        radius,
-        color
+        x + width - radius, y + radius, 0.0f,
+        radius, color
     );
 
     C2D_DrawCircleSolid(
-        x + radius,
-        y + height - radius,
-        0.0f,
-        radius,
-        color
+        x + radius, y + height - radius, 0.0f,
+        radius, color
     );
 
     C2D_DrawCircleSolid(
-        x + width - radius,
-        y + height - radius,
-        0.0f,
-        radius,
-        color
+        x + width - radius, y + height - radius, 0.0f,
+        radius, color
     );
 }
 
@@ -206,19 +182,21 @@ static void ui_draw_progress_bar(
         C2D_Color32(12, 26, 43, 255)
     );
 
-    float filled_width = width * ((float)progress / 100.0f);
+    float filled_width =
+        width * ((float)progress / 100.0f);
 
     if (filled_width > 0.0f)
     {
         ui_draw_rounded_panel(
-            x, y, filled_width, height, height / 2.0f,
+            x, y, filled_width, height,
+            height / 2.0f,
             UI_ACCENT
         );
     }
 }
 
 /* =========================================================
-   FEATURE STATUS
+   STATUS
    ========================================================= */
 
 static u32 ui_get_status_color(const char *status)
@@ -262,15 +240,101 @@ static const char *ui_get_status_text(const char *status)
 }
 
 /* =========================================================
-   FEATURE SWITCHES
+   SUBMENU SWITCHES
    ========================================================= */
 
-static inline bool ui_feature_is_enabled(int feature_id)
+static inline bool ui_submenu_is_enabled(
+    int feature_id,
+    int item_id
+)
 {
     if (!es_feature_is_valid(feature_id))
         return false;
 
-    return ui_feature_enabled[feature_id];
+    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+        return false;
+
+    return ui_submenu_enabled[feature_id][item_id];
+}
+
+static inline void ui_submenu_set_enabled(
+    int feature_id,
+    int item_id,
+    bool enabled
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return;
+
+    const ES_SubmenuItem *item =
+        es_submenu_get(feature_id, item_id);
+
+    if (item == NULL)
+        return;
+
+    /* Planned submenu items cannot be activated yet. */
+    if (
+        item->status != NULL &&
+        strcmp(item->status, "Planned") == 0
+    )
+    {
+        ui_submenu_enabled[feature_id][item_id] = false;
+        return;
+    }
+
+    ui_submenu_enabled[feature_id][item_id] = enabled;
+}
+
+static inline void ui_submenu_toggle(
+    int feature_id,
+    int item_id
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return;
+
+    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+        return;
+
+    ui_submenu_set_enabled(
+        feature_id,
+        item_id,
+        !ui_submenu_enabled[feature_id][item_id]
+    );
+}
+
+/* Returns the submenu item whose switch was touched. */
+static inline int ui_submenu_toggle_get_hit(
+    int touch_x,
+    int touch_y
+)
+{
+    for (int i = 0; i < ES_SUBMENU_ITEM_COUNT; i++)
+    {
+        int top =
+            UI_SUBMENU_CARD_Y +
+            i * UI_SUBMENU_ROW_HEIGHT;
+
+        if (
+            touch_x >= 263 &&
+            touch_x <= 304 &&
+            touch_y >= top + 10 &&
+            touch_y <= top + 34
+        )
+            return i;
+    }
+
+    return -1;
+}
+
+/*
+ * Compatibility functions:
+ * Main categories must no longer have switches.
+ */
+static inline bool ui_feature_is_enabled(int feature_id)
+{
+    (void)feature_id;
+    return false;
 }
 
 static inline void ui_feature_set_enabled(
@@ -278,100 +342,42 @@ static inline void ui_feature_set_enabled(
     bool enabled
 )
 {
-    if (!es_feature_is_valid(feature_id))
-        return;
-
-    /*
-     * A planned feature cannot be activated yet.
-     */
-    const ES_Feature *feature = es_feature_get(feature_id);
-
-    if (feature == NULL)
-        return;
-
-    if (
-        feature->status != NULL &&
-        strcmp(feature->status, "Planned") == 0
-    )
-    {
-        ui_feature_enabled[feature_id] = false;
-        return;
-    }
-
-    ui_feature_enabled[feature_id] = enabled;
+    (void)feature_id;
+    (void)enabled;
 }
 
 static inline void ui_feature_toggle(int feature_id)
 {
-    if (!es_feature_is_valid(feature_id))
-        return;
-
-    ui_feature_set_enabled(
-        feature_id,
-        !ui_feature_enabled[feature_id]
-    );
+    (void)feature_id;
 }
 
-/*
- * Returns true if the touch position is inside
- * a feature switch.
- */
 static inline bool ui_feature_toggle_hit(
     int touch_x,
     int touch_y,
     int scroll_offset
 )
 {
-    for (int row = 0; row < UI_MAIN_VISIBLE_ITEMS; row++)
-    {
-        int feature_id = scroll_offset + row;
-
-        if (feature_id >= FEATURE_COUNT)
-            break;
-
-        int top = 58 + row * UI_MAIN_ROW_HEIGHT;
-
-        if (
-            touch_x >= 265 &&
-            touch_x <= 305 &&
-            touch_y >= top &&
-            touch_y <= top + 34
-        )
-            return true;
-    }
-
+    (void)touch_x;
+    (void)touch_y;
+    (void)scroll_offset;
     return false;
 }
 
-/*
- * Determine which switch was touched.
- */
 static inline int ui_feature_toggle_get_hit(
     int touch_x,
     int touch_y,
     int scroll_offset
 )
 {
-    for (int row = 0; row < UI_MAIN_VISIBLE_ITEMS; row++)
-    {
-        int feature_id = scroll_offset + row;
-
-        if (feature_id >= FEATURE_COUNT)
-            break;
-
-        int top = 58 + row * UI_MAIN_ROW_HEIGHT;
-
-        if (
-            touch_x >= 265 &&
-            touch_x <= 305 &&
-            touch_y >= top &&
-            touch_y <= top + 34
-        )
-            return feature_id;
-    }
-
+    (void)touch_x;
+    (void)touch_y;
+    (void)scroll_offset;
     return -1;
 }
+
+/* =========================================================
+   TOGGLE DRAWING
+   ========================================================= */
 
 static void ui_draw_toggle(
     float x,
@@ -394,14 +400,12 @@ static void ui_draw_toggle(
         background
     );
 
-    float circle_x = enabled ? x + 25.0f : x + 9.0f;
+    float circle_x =
+        enabled ? x + 25.0f : x + 9.0f;
 
     C2D_DrawCircleSolid(
-        circle_x,
-        y + 9.0f,
-        0.1f,
-        6.0f,
-        UI_TEXT
+        circle_x, y + 9.0f, 0.1f,
+        6.0f, UI_TEXT
     );
 }
 
@@ -411,11 +415,6 @@ static void ui_draw_toggle(
 
 static void ui_draw_top_layers(void)
 {
-    /*
-     * Blue pixel layers below the main header.
-     * Each layer creates a gradual color transition.
-     */
-
     ui_draw_panel(
         0, 0, 400, 240,
         UI_BACKGROUND
@@ -441,10 +440,6 @@ static void ui_draw_top_layers(void)
         C2D_Color32(25, 69, 111, 255)
     );
 
-    /*
-     * Small pixel details.
-     */
-
     ui_draw_panel(0, 73, 18, 5, UI_ACCENT_DARK);
     ui_draw_panel(26, 81, 12, 4, UI_ACCENT_DARK);
     ui_draw_panel(54, 74, 8, 4, UI_ACCENT);
@@ -459,14 +454,13 @@ static void ui_draw_top_layers(void)
 
 static void ui_draw_top(int selected, bool feature_open)
 {
-    const ES_Feature *feature = es_feature_get(selected);
+    const ES_Feature *feature =
+        es_feature_get(selected);
 
     C2D_TargetClear(ui_top_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_top_target);
 
     ui_draw_top_layers();
-
-    /* Header */
 
     ui_draw_rounded_panel(
         16, 12, 368, 54, 8,
@@ -490,8 +484,6 @@ static void ui_draw_top(int selected, bool feature_open)
         "ENHANCED SYSTEM"
     );
 
-    /* Version label */
-
     ui_draw_rounded_panel(
         322, 20, 52, 26, 6,
         UI_PANEL_ALT
@@ -502,8 +494,6 @@ static void ui_draw_top(int selected, bool feature_open)
         UI_ACCENT,
         UI_VERSION
     );
-
-    /* Main information panel */
 
     ui_draw_rounded_panel(
         16, 101, 368, 112, 9,
@@ -524,11 +514,6 @@ static void ui_draw_top(int selected, bool feature_open)
             feature->name
         );
 
-        /*
-         * Keep the description short and readable.
-         * Long descriptions will be handled in the
-         * feature detail screens later.
-         */
         ui_draw_text(
             32, 178, 0.42f,
             UI_MUTED,
@@ -544,7 +529,7 @@ static void ui_draw_top(int selected, bool feature_open)
 }
 
 /* =========================================================
-   MAIN MENU FEATURE CARD
+   MAIN MENU CARDS
    ========================================================= */
 
 static void ui_draw_feature_card(
@@ -553,22 +538,20 @@ static void ui_draw_feature_card(
     int selected
 )
 {
-    const ES_Feature *feature = es_feature_get(feature_id);
+    const ES_Feature *feature =
+        es_feature_get(feature_id);
 
     if (feature == NULL)
         return;
 
-    float y = 58.0f + (float)row * UI_MAIN_ROW_HEIGHT;
+    float y =
+        58.0f + (float)row * UI_MAIN_ROW_HEIGHT;
 
     bool is_selected = feature_id == selected;
 
-    u32 card_color = is_selected
-        ? UI_PANEL_ALT
-        : UI_PANEL;
-
     ui_draw_rounded_panel(
         12, y, 296, 34, 6,
-        card_color
+        is_selected ? UI_PANEL_ALT : UI_PANEL
     );
 
     if (is_selected)
@@ -579,19 +562,11 @@ static void ui_draw_feature_card(
         );
     }
 
-    /*
-     * Feature name
-     */
-
     ui_draw_text(
         23, y + 3, 0.42f,
         is_selected ? UI_ACCENT : UI_TEXT,
         feature->name
     );
-
-    /*
-     * Status
-     */
 
     ui_draw_text(
         23, y + 19, 0.31f,
@@ -599,14 +574,11 @@ static void ui_draw_feature_card(
         ui_get_status_text(feature->status)
     );
 
-    /*
-     * Progress bar and percentage
-     */
-
-    int progress = es_feature_get_progress(feature_id);
+    int progress =
+        es_feature_get_progress(feature_id);
 
     ui_draw_progress_bar(
-        151, y + 23, 83, 5,
+        174, y + 23, 92, 5,
         progress
     );
 
@@ -620,24 +592,12 @@ static void ui_draw_feature_card(
     );
 
     ui_draw_text(
-        238, y + 17, 0.34f,
+        270, y + 17, 0.34f,
         UI_TEXT,
         progress_text
     );
 
-    /*
-     * Toggle switch
-     */
-
-    bool available =
-        feature->status != NULL &&
-        strcmp(feature->status, "Planned") != 0;
-
-    ui_draw_toggle(
-        267, y + 8,
-        ui_feature_is_enabled(feature_id),
-        available
-    );
+    /* No toggle on main feature cards. */
 }
 
 static void ui_draw_main_menu(
@@ -682,13 +642,95 @@ static void ui_draw_main_menu(
     ui_draw_text(
         16, 225, 0.38f,
         UI_MUTED,
-        "Touch: Open / Switch | A: Open"
+        "Touch / A: Open | B: Back"
+    );
+}
+
+/* =========================================================
+   SUBMENU CARDS
+   ========================================================= */
+
+static void ui_draw_submenu_card(
+    int feature_id,
+    int item_id,
+    int selected_item
+)
+{
+    const ES_SubmenuItem *item =
+        es_submenu_get(feature_id, item_id);
+
+    if (item == NULL)
+        return;
+
+    float y =
+        UI_SUBMENU_CARD_Y +
+        (float)item_id * UI_SUBMENU_ROW_HEIGHT;
+
+    bool is_selected =
+        item_id == selected_item;
+
+    ui_draw_rounded_panel(
+        12, y,
+        296, UI_SUBMENU_CARD_HEIGHT,
+        7,
+        is_selected ? UI_PANEL_ALT : UI_PANEL
+    );
+
+    if (is_selected)
+    {
+        ui_draw_rounded_panel(
+            12, y + 7, 4, 32, 2,
+            UI_ACCENT
+        );
+    }
+
+    /* Item name */
+    ui_draw_text(
+        25, y + 4, 0.43f,
+        is_selected ? UI_ACCENT : UI_TEXT,
+        item->name
+    );
+
+    /* Status */
+    ui_draw_text(
+        25, y + 24, 0.34f,
+        ui_get_status_color(item->status),
+        ui_get_status_text(item->status)
+    );
+
+    /* Individual progress */
+    int progress =
+        es_submenu_get_progress(feature_id, item_id);
+
+    ui_draw_progress_bar(
+        132, y + 33, 75, 5,
+        progress
+    );
+
+    char progress_text[8];
+
+    snprintf(
+        progress_text,
+        sizeof(progress_text),
+        "%d%%",
+        progress
     );
 
     ui_draw_text(
-        16, 241, 0.34f,
-        UI_MUTED,
-        "B: Back"
+        211, y + 27, 0.34f,
+        UI_TEXT,
+        progress_text
+    );
+
+    /* Individual switch */
+    bool available =
+        item->status != NULL &&
+        strcmp(item->status, "Planned") != 0;
+
+    ui_draw_toggle(
+        264, y + 14,
+        ui_submenu_is_enabled(feature_id, item_id),
+        available
     );
 }
 
@@ -698,75 +740,46 @@ static void ui_draw_main_menu(
 
 static void ui_draw_feature(int selected)
 {
-    const ES_Feature *feature = es_feature_get(selected);
+    const ES_Feature *feature =
+        es_feature_get(selected);
 
     if (feature == NULL)
         return;
-
-    int count = es_submenu_count(selected);
 
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(
-        16, 8, 0.60f,
+        16, 7, 0.58f,
         UI_ACCENT,
         "FEATURE MENU"
     );
 
     ui_draw_text(
-        16, 34, 0.43f,
+        16, 30, 0.43f,
         UI_MUTED,
         feature->name
     );
 
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < es_submenu_count(selected); i++)
     {
-        const ES_SubmenuItem *item =
-            es_submenu_get(selected, i);
-
-        if (item == NULL)
-            continue;
-
-        float y = 58.0f + (float)i * 53.0f;
-
-        bool is_selected = i == ui_selected_submenu;
-
-        ui_draw_rounded_panel(
-            12, y, 296, 47, 7,
-            is_selected ? UI_PANEL_ALT : UI_PANEL
-        );
-
-        if (is_selected)
-        {
-            ui_draw_rounded_panel(
-                12, y + 7, 4, 33, 2,
-                UI_ACCENT
-            );
-        }
-
-        ui_draw_text(
-            25, y + 6, 0.48f,
-            is_selected ? UI_ACCENT : UI_TEXT,
-            item->name
-        );
-
-        ui_draw_text(
-            25, y + 27, 0.39f,
-            ui_get_status_color(item->status),
-            ui_get_status_text(item->status)
+        ui_draw_submenu_card(
+            selected,
+            i,
+            ui_selected_submenu
         );
     }
 
+    /* Footer is now completely inside the screen. */
     ui_draw_rounded_panel(
-        12, 218, 296, 2, 1,
+        12, 210, 296, 2, 1,
         UI_BORDER
     );
 
     ui_draw_text(
-        16, 231, 0.38f,
+        16, 220, 0.36f,
         UI_MUTED,
-        "Touch to open | A: Open | B: Back"
+        "Touch / A: Open or Switch | B: Back"
     );
 }
 
@@ -945,15 +958,9 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     }
 
     ui_draw_text(
-        12, 225, 0.38f,
+        12, 220, 0.38f,
         UI_TEXT,
         "Touch pet: Wake / React"
-    );
-
-    ui_draw_text(
-        12, 242, 0.32f,
-        UI_MUTED,
-        "B: Back"
     );
 }
 
@@ -1024,7 +1031,6 @@ static inline bool ui_init(void)
     }
 
     ui_initialized = true;
-
     return true;
 }
 
