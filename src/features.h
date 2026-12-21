@@ -13,7 +13,6 @@
  * Version: 0.1.0
  */
 
-/* Available feature identifiers */
 typedef enum
 {
     FEATURE_HOME_MENU = 0,
@@ -22,10 +21,10 @@ typedef enum
     FEATURE_SCREEN_STREAMING,
     FEATURE_DISCORD,
     FEATURE_SYSTEM_UPDATES,
+    FEATURE_PET_CREATOR,
     FEATURE_COUNT
 } ES_FeatureID;
 
-/* Main feature information */
 typedef struct
 {
     ES_FeatureID id;
@@ -34,7 +33,6 @@ typedef struct
     const char *status;
 } ES_Feature;
 
-/* Submenu information */
 typedef struct
 {
     const char *name;
@@ -42,7 +40,6 @@ typedef struct
     const char *status;
 } ES_SubmenuItem;
 
-/* Main feature definitions */
 static const ES_Feature es_features[FEATURE_COUNT] =
 {
     {
@@ -80,133 +77,66 @@ static const ES_Feature es_features[FEATURE_COUNT] =
         "System Updates",
         "Verified over-the-air updates.",
         "Planned"
+    },
+    {
+        FEATURE_PET_CREATOR,
+        "Pet Creator",
+        "Create, animate and manage pixel pets.",
+        "In Development"
     }
 };
 
-/* HOME Menu submenu */
 static const ES_SubmenuItem es_home_menu[] =
 {
-    {
-        "Folder Management",
-        "Manage HOME Menu folders.",
-        "Planned"
-    },
-    {
-        "Icon Limits",
-        "Explore expanded icon limits.",
-        "Planned"
-    },
-    {
-        "Compatibility",
-        "Check HOME Menu compatibility.",
-        "Planned"
-    }
+    {"Folder Management", "Manage HOME Menu folders.", "Planned"},
+    {"Icon Limits", "Explore expanded icon limits.", "Planned"},
+    {"Compatibility", "Check HOME Menu compatibility.", "Planned"}
 };
 
-/* Badge Manager submenu */
 static const ES_SubmenuItem es_badge_manager[] =
 {
-    {
-        "Browse Badges",
-        "Browse installed badge collections.",
-        "Planned"
-    },
-    {
-        "Collection Storage",
-        "Manage badge collection capacity.",
-        "Planned"
-    },
-    {
-        "Badge Placement",
-        "Manage badge placement.",
-        "Planned"
-    }
+    {"Browse Badges", "Browse installed badge collections.", "Planned"},
+    {"Collection Storage", "Manage badge collection capacity.", "Planned"},
+    {"Badge Placement", "Manage badge placement.", "Planned"}
 };
 
-/* System Settings submenu */
 static const ES_SubmenuItem es_system_settings[] =
 {
-    {
-        "Storage Information",
-        "View storage sizes and information.",
-        "Planned"
-    },
-    {
-        "Proxy Profiles",
-        "Manage saved proxy profiles.",
-        "Planned"
-    },
-    {
-        "Network Settings",
-        "View network configuration.",
-        "Planned"
-    }
+    {"Storage Information", "View storage sizes and information.", "Planned"},
+    {"Proxy Profiles", "Manage saved proxy profiles.", "Planned"},
+    {"Network Settings", "View network configuration.", "Planned"}
 };
 
-/* Screen Streaming submenu */
 static const ES_SubmenuItem es_screen_streaming[] =
 {
-    {
-        "Connection Setup",
-        "Prepare a wireless connection.",
-        "Planned"
-    },
-    {
-        "QR Code",
-        "Prepare mobile connection pairing.",
-        "Planned"
-    },
-    {
-        "Receiver Information",
-        "View streaming requirements.",
-        "Planned"
-    }
+    {"Connection Setup", "Prepare a wireless connection.", "Planned"},
+    {"QR Code", "Prepare mobile connection pairing.", "Planned"},
+    {"Receiver Information", "View streaming requirements.", "Planned"}
 };
 
-/* Discord submenu */
 static const ES_SubmenuItem es_discord[] =
 {
-    {
-        "Link Account",
-        "Prepare secure account linking.",
-        "Planned"
-    },
-    {
-        "Connection Status",
-        "View account connection status.",
-        "Planned"
-    },
-    {
-        "Privacy Information",
-        "Learn about secure account access.",
-        "Planned"
-    }
+    {"Link Account", "Prepare secure account linking.", "Planned"},
+    {"Connection Status", "View account connection status.", "Planned"},
+    {"Privacy Information", "Learn about secure account access.", "Planned"}
 };
 
-/* System Updates submenu */
 static const ES_SubmenuItem es_system_updates[] =
 {
-    {
-        "Check for Updates",
-        "Check for available releases.",
-        "Planned"
-    },
-    {
-        "Release Information",
-        "View version and release details.",
-        "Planned"
-    },
-    {
-        "Update Safety",
-        "View update verification information.",
-        "Planned"
-    }
+    {"Check for Updates", "Check for available releases.", "Planned"},
+    {"Release Information", "View version and release details.", "Planned"},
+    {"Update Safety", "View update verification information.", "Planned"}
 };
 
-/* Number of submenu entries per feature */
+static const ES_SubmenuItem es_pet_creator[] =
+{
+    {"Pet Library", "Create, rename and manage saved pets.", "In Development"},
+    {"Sprite Editor", "Draw sprites and choose colors.", "In Development"},
+    {"Animation & Behavior", "Create animations and set pet behavior.", "In Development"}
+};
+
 #define ES_SUBMENU_ITEM_COUNT 3
 
-/* All submenu collections */
 static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 {
     es_home_menu,
@@ -214,16 +144,15 @@ static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
     es_system_settings,
     es_screen_streaming,
     es_discord,
-    es_system_updates
+    es_system_updates,
+    es_pet_creator
 };
 
-/* Check whether a feature identifier is valid. */
 static inline bool es_feature_is_valid(int id)
 {
     return id >= 0 && id < FEATURE_COUNT;
 }
 
-/* Get feature information safely. */
 static inline const ES_Feature *es_feature_get(int id)
 {
     if (!es_feature_is_valid(id))
@@ -232,7 +161,6 @@ static inline const ES_Feature *es_feature_get(int id)
     return &es_features[id];
 }
 
-/* Get the number of submenu entries. */
 static inline int es_submenu_count(int feature_id)
 {
     if (!es_feature_is_valid(feature_id))
@@ -241,7 +169,6 @@ static inline int es_submenu_count(int feature_id)
     return ES_SUBMENU_ITEM_COUNT;
 }
 
-/* Get a submenu entry safely. */
 static inline const ES_SubmenuItem *es_submenu_get(
     int feature_id,
     int item_id
