@@ -4,7 +4,7 @@
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.3.0
+ * Version: 0.4.0
  */
 
 #include <3ds.h>
@@ -13,6 +13,7 @@
 
 #include "ui.h"
 #include "pet.h"
+#include "todo.h"
 
 #define MAIN_VISIBLE_ITEMS 4
 #define MAIN_ITEM_Y 58
@@ -25,7 +26,8 @@ typedef enum
 {
     SCREEN_MAIN_MENU = 0,
     SCREEN_FEATURE,
-    SCREEN_PET_PREVIEW
+    SCREEN_PET_PREVIEW,
+    SCREEN_TODO
 } AppScreen;
 
 static AppScreen current_screen = SCREEN_MAIN_MENU;
@@ -33,6 +35,9 @@ static AppScreen current_screen = SCREEN_MAIN_MENU;
 static int selected_item = 0;
 static int selected_submenu = 0;
 static int main_scroll = 0;
+
+static int todo_selected = 0;
+static int todo_scroll = 0;
 
 static bool ui_dirty = true;
 
@@ -139,6 +144,46 @@ static void move_submenu_selection(int direction)
 }
 
 /* =========================================================
+   TODO NAVIGATION
+   ========================================================= */
+
+static void keep_todo_selection_visible(void)
+{
+    if (todo_selected < todo_scroll)
+        todo_scroll = todo_selected;
+
+    if (todo_selected >= todo_scroll + TODO_VISIBLE_ROWS)
+        todo_scroll =
+            todo_selected - TODO_VISIBLE_ROWS + 1;
+
+    int max_scroll = TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
+
+    if (max_scroll < 0)
+        max_scroll = 0;
+
+    if (todo_scroll < 0)
+        todo_scroll = 0;
+
+    if (todo_scroll > max_scroll)
+        todo_scroll = max_scroll;
+}
+
+static void move_todo_selection(int direction)
+{
+    todo_selected += direction;
+
+    if (todo_selected < 0)
+        todo_selected = TODO_ROW_COUNT - 1;
+
+    if (todo_selected >= TODO_ROW_COUNT)
+        todo_selected = 0;
+
+    keep_todo_selection_visible();
+
+    ui_dirty = true;
+}
+
+/* =========================================================
    SUBMENU SWITCHES
    ========================================================= */
 
@@ -188,6 +233,23 @@ static void return_to_main_menu(void)
     ui_dirty = true;
 }
 
+static void open_todo_screen(void)
+{
+    todo_selected = 0;
+    todo_scroll = 0;
+
+    current_screen = SCREEN_TODO;
+
+    ui_dirty = true;
+}
+
+static void return_from_todo(void)
+{
+    current_screen = SCREEN_MAIN_MENU;
+
+    ui_dirty = true;
+}
+
 static void open_pet_preview(void)
 {
     ES_PetRuntime_Init(
@@ -202,10 +264,6 @@ static void open_pet_preview(void)
 
 static void open_selected_submenu(void)
 {
-    /*
-     * Pet Library currently opens the test pet preview.
-     */
-
     if (
         selected_item == FEATURE_PET_CREATOR &&
         selected_submenu == 0
@@ -245,10 +303,8 @@ static void handle_main_menu_input(u32 keys)
         }
     }
 
-    /*
-     * Main categories do not have switches.
-     * A opens the selected category.
-     */
+    if (keys & KEY_Y)
+        open_todo_screen();
 
     if (keys & KEY_A)
         open_selected_feature();
@@ -266,22 +322,52 @@ static void handle_feature_input(u32 keys)
     if (keys & KEY_DOWN)
         move_submenu_selection(1);
 
-    /*
-     * X toggles only the selected submenu item.
-     */
-
     if (keys & KEY_X)
         toggle_selected_submenu();
-
-    /*
-     * A opens the selected submenu item.
-     */
 
     if (keys & KEY_A)
         open_selected_submenu();
 
     if (keys & KEY_B)
         return_to_main_menu();
+}
+
+/* =========================================================
+   TODO SCREEN BUTTON INPUT
+   ========================================================= */
+
+static void handle_todo_input(u32 keys)
+{
+    if (keys & KEY_UP)
+        move_todo_selection(-1);
+
+    if (keys & KEY_DOWN)
+        move_todo_selection(1);
+
+    if (keys & KEY_LEFT)
+    {
+        todo_selected -= TODO_VISIBLE_ROWS;
+
+        if (todo_selected < 0)
+            todo_selected = 0;
+
+        keep_todo_selection_visible();
+        ui_dirty = true;
+    }
+
+    if (keys & KEY_RIGHT)
+    {
+        todo_selected += TODO_VISIBLE_ROWS;
+
+        if (todo_selected >= TODO_ROW_COUNT)
+            todo_selected = TODO_ROW_COUNT - 1;
+
+        keep_todo_selection_visible();
+        ui_dirty = true;
+    }
+
+    if (keys & KEY_B)
+        return_from_todo();
 }
 
 /* =========================================================
@@ -330,10 +416,6 @@ static void handle_menu_touch(
     u32 up
 )
 {
-    /*
-     * Touch started.
-     */
-
     if (down & KEY_TOUCH)
     {
         touchPosition touch;
@@ -347,10 +429,6 @@ static void handle_menu_touch(
         touch_start_y = touch.py;
         touch_last_y = touch.py;
     }
-
-    /*
-     * Touch held: main menu scrolling.
-     */
 
     if (touch_active && (held & KEY_TOUCH))
     {
@@ -393,11 +471,27 @@ static void handle_menu_touch(
                 touch_last_y = touch.py;
             }
         }
-    }
 
-    /*
-     * Touch released.
-     */
+        if (
+            touch_moved &&
+            current_screen == SCREEN_TODO
+        )
+        {
+            int movement =
+                touch.py - touch_last_y;
+
+            if (movement <= -18)
+            {
+                move_todo_selection(1);
+                touch_last_y = touch.py;
+            }
+            else if (movement >= 18)
+            {
+                move_todo_selection(-1);
+                touch_last_y = touch.py;
+            }
+        }
+    }
 
     if (touch_active && (up & KEY_TOUCH))
     {
@@ -408,13 +502,17 @@ static void handle_menu_touch(
 
             if (x >= 10 && x <= 310)
             {
-                /* =========================================
-                   MAIN MENU TOUCH
-                   ========================================= */
-
                 if (current_screen == SCREEN_MAIN_MENU)
                 {
-                    if (y >= MAIN_ITEM_Y)
+                    /*
+                     * The bottom area opens DEV TO-DO.
+                     */
+
+                    if (y >= 216)
+                    {
+                        open_todo_screen();
+                    }
+                    else if (y >= MAIN_ITEM_Y)
                     {
                         int row =
                             (y - MAIN_ITEM_Y) /
@@ -434,21 +532,11 @@ static void handle_menu_touch(
 
                                 keep_selection_visible();
 
-                                /*
-                                 * Main category cards
-                                 * have no toggle.
-                                 */
-
                                 open_selected_feature();
                             }
                         }
                     }
                 }
-
-                /* =========================================
-                   FEATURE MENU TOUCH
-                   ========================================= */
-
                 else if (current_screen == SCREEN_FEATURE)
                 {
                     if (y >= SUBMENU_ITEM_Y)
@@ -471,11 +559,6 @@ static void handle_menu_touch(
                                 selected_submenu
                             );
 
-                            /*
-                             * First check whether the
-                             * switch itself was touched.
-                             */
-
                             int switch_item =
                                 ui_submenu_toggle_get_hit(
                                     x,
@@ -495,14 +578,32 @@ static void handle_menu_touch(
                             }
                             else
                             {
-                                /*
-                                 * Otherwise open the
-                                 * selected submenu item.
-                                 */
-
                                 ui_dirty = true;
-
                                 open_selected_submenu();
+                            }
+                        }
+                    }
+                }
+                else if (current_screen == SCREEN_TODO)
+                {
+                    if (y >= TODO_FIRST_ROW_Y)
+                    {
+                        int row =
+                            (y - TODO_FIRST_ROW_Y) /
+                            TODO_ROW_HEIGHT;
+
+                        if (
+                            row >= 0 &&
+                            row < TODO_VISIBLE_ROWS
+                        )
+                        {
+                            todo_selected =
+                                todo_scroll + row;
+
+                            if (todo_selected < TODO_ROW_COUNT)
+                            {
+                                keep_todo_selection_visible();
+                                ui_dirty = true;
                             }
                         }
                     }
@@ -543,10 +644,6 @@ int main(int argc, char *argv[])
 
     u64 previous_time = osGetTime();
 
-    /* =====================================================
-       APPLICATION LOOP
-       ===================================================== */
-
     while (aptMainLoop())
     {
         hidScanInput();
@@ -558,36 +655,28 @@ int main(int argc, char *argv[])
         if (keys_down & KEY_START)
             break;
 
-        /* SCREEN INPUT */
-
         switch (current_screen)
         {
             case SCREEN_MAIN_MENU:
-
                 handle_main_menu_input(keys_down);
-
                 break;
 
             case SCREEN_FEATURE:
-
                 handle_feature_input(keys_down);
-
                 break;
 
             case SCREEN_PET_PREVIEW:
-
                 handle_pet_preview_input(keys_down);
+                break;
 
+            case SCREEN_TODO:
+                handle_todo_input(keys_down);
                 break;
 
             default:
-
                 return_to_main_menu();
-
                 break;
         }
-
-        /* TOUCH INPUT */
 
         if (current_screen != SCREEN_PET_PREVIEW)
         {
@@ -598,13 +687,9 @@ int main(int argc, char *argv[])
             );
         }
 
-        /* UPDATE SUBMENU SELECTION */
-
         ui_set_submenu_selection(
             selected_submenu
         );
-
-        /* PET PREVIEW */
 
         if (current_screen == SCREEN_PET_PREVIEW)
         {
@@ -630,9 +715,18 @@ int main(int argc, char *argv[])
                 &pet_runtime
             );
         }
+        else if (current_screen == SCREEN_TODO)
+        {
+            if (ui_dirty)
+            {
+                ui_render_todo(
+                    todo_selected,
+                    todo_scroll
+                );
 
-        /* NORMAL UI */
-
+                ui_dirty = false;
+            }
+        }
         else if (ui_dirty)
         {
             ui_render(
@@ -646,10 +740,6 @@ int main(int argc, char *argv[])
 
         gspWaitForVBlank();
     }
-
-    /* =====================================================
-       SHUTDOWN
-       ===================================================== */
 
     ui_exit();
 
