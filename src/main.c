@@ -14,8 +14,6 @@
 #include "ui.h"
 #include "pet.h"
 
-#define MAIN_VISIBLE_ITEMS 4
-
 typedef enum
 {
     SCREEN_MAIN_MENU = 0,
@@ -27,15 +25,12 @@ static AppScreen current_screen = SCREEN_MAIN_MENU;
 
 static int selected_item = 0;
 static int selected_submenu = 0;
-static int main_scroll = 0;
 
 static bool ui_dirty = true;
 
-/* Touch scrolling state */
 static bool touch_active = false;
 static bool touch_moved = false;
 static int touch_start_y = 0;
-static int touch_last_y = 0;
 static int touch_start_x = 0;
 
 static ES_Pet test_pet =
@@ -66,30 +61,6 @@ static ES_Pet test_pet =
 
 static ES_PetRuntime pet_runtime;
 
-static int get_max_main_scroll(void)
-{
-    int max_scroll = FEATURE_COUNT - MAIN_VISIBLE_ITEMS;
-
-    return max_scroll > 0 ? max_scroll : 0;
-}
-
-static void keep_main_selection_visible(void)
-{
-    if (selected_item < main_scroll)
-        main_scroll = selected_item;
-
-    if (selected_item >= main_scroll + MAIN_VISIBLE_ITEMS)
-        main_scroll = selected_item - MAIN_VISIBLE_ITEMS + 1;
-
-    if (main_scroll < 0)
-        main_scroll = 0;
-
-    int max_scroll = get_max_main_scroll();
-
-    if (main_scroll > max_scroll)
-        main_scroll = max_scroll;
-}
-
 static void move_main_selection(int direction)
 {
     selected_item += direction;
@@ -100,7 +71,6 @@ static void move_main_selection(int direction)
     if (selected_item >= FEATURE_COUNT)
         selected_item = 0;
 
-    keep_main_selection_visible();
     ui_dirty = true;
 }
 
@@ -142,7 +112,6 @@ static void return_to_main_menu(void)
 static void open_pet_preview(void)
 {
     ES_PetRuntime_Init(&pet_runtime, &test_pet);
-
     current_screen = SCREEN_PET_PREVIEW;
     ui_dirty = true;
 }
@@ -168,24 +137,6 @@ static void handle_main_menu_input(u32 keys)
 
     if (keys & KEY_A)
         open_selected_feature();
-
-    if (keys & KEY_LEFT)
-    {
-        if (main_scroll > 0)
-        {
-            main_scroll--;
-            ui_dirty = true;
-        }
-    }
-
-    if (keys & KEY_RIGHT)
-    {
-        if (main_scroll < get_max_main_scroll())
-        {
-            main_scroll++;
-            ui_dirty = true;
-        }
-    }
 }
 
 static void handle_feature_input(u32 keys)
@@ -218,7 +169,7 @@ static void handle_pet_preview_input(u32 keys)
         hidTouchRead(&touch);
 
         float pet_x = pet_runtime.position_x;
-        float pet_y = 200.0f;
+        float pet_y = 190.0f;
 
         if (
             touch.px >= pet_x &&
@@ -232,11 +183,6 @@ static void handle_pet_preview_input(u32 keys)
     }
 }
 
-/*
- * Handles both tapping and dragging on menu screens.
- * A short tap opens an item.
- * A vertical drag scrolls the main menu.
- */
 static void handle_menu_touch(u32 down, u32 held, u32 up)
 {
     if (down & KEY_TOUCH)
@@ -246,9 +192,8 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
 
         touch_active = true;
         touch_moved = false;
-        touch_start_y = touch.py;
-        touch_last_y = touch.py;
         touch_start_x = touch.px;
+        touch_start_y = touch.py;
     }
 
     if (touch_active && (held & KEY_TOUCH))
@@ -256,36 +201,10 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
         touchPosition touch;
         hidTouchRead(&touch);
 
-        int total_movement = touch.py - touch_start_y;
+        int difference = touch.py - touch_start_y;
 
-        if (total_movement > 18 || total_movement < -18)
+        if (difference > 18 || difference < -18)
             touch_moved = true;
-
-        if (touch_moved && current_screen == SCREEN_MAIN_MENU)
-        {
-            int movement = touch.py - touch_last_y;
-
-            if (movement <= -18)
-            {
-                if (main_scroll < get_max_main_scroll())
-                {
-                    main_scroll++;
-                    ui_dirty = true;
-                }
-
-                touch_last_y = touch.py;
-            }
-            else if (movement >= 18)
-            {
-                if (main_scroll > 0)
-                {
-                    main_scroll--;
-                    ui_dirty = true;
-                }
-
-                touch_last_y = touch.py;
-            }
-        }
     }
 
     if (touch_active && (up & KEY_TOUCH))
@@ -295,40 +214,32 @@ static void handle_menu_touch(u32 down, u32 held, u32 up)
             int x = touch_start_x;
             int y = touch_start_y;
 
-            if (
-                x >= 10 &&
-                x <= 310 &&
-                current_screen == SCREEN_MAIN_MENU
-            )
+            if (x >= 10 && x <= 310)
             {
-                int row = (y - 58) / 38;
-
-                if (y >= 58 && row >= 0 && row < MAIN_VISIBLE_ITEMS)
+                if (current_screen == SCREEN_MAIN_MENU)
                 {
-                    int item = main_scroll + row;
+                    int row = (y - 52) / 25;
 
-                    if (item < FEATURE_COUNT)
+                    if (y >= 52 && row >= 0 && row < FEATURE_COUNT)
                     {
-                        selected_item = item;
-                        keep_main_selection_visible();
+                        selected_item = row;
                         open_selected_feature();
                     }
                 }
-            }
-            else if (
-                x >= 10 &&
-                x <= 310 &&
-                current_screen == SCREEN_FEATURE
-            )
-            {
-                int row = (y - 58) / 53;
-
-                if (y >= 58 && row >= 0 &&
-                    row < es_submenu_count(selected_item))
+                else if (current_screen == SCREEN_FEATURE)
                 {
-                    selected_submenu = row;
-                    ui_dirty = true;
-                    open_selected_submenu();
+                    int row = (y - 58) / 53;
+
+                    if (
+                        y >= 58 &&
+                        row >= 0 &&
+                        row < es_submenu_count(selected_item)
+                    )
+                    {
+                        selected_submenu = row;
+                        ui_dirty = true;
+                        open_selected_submenu();
+                    }
                 }
             }
         }
@@ -426,8 +337,7 @@ int main(int argc, char *argv[])
         {
             ui_render(
                 selected_item,
-                current_screen == SCREEN_FEATURE,
-                main_scroll
+                current_screen == SCREEN_FEATURE
             );
 
             ui_dirty = false;
