@@ -26,15 +26,11 @@ static AppScreen current_screen = SCREEN_MAIN_MENU;
 static int selected_item = 0;
 static int selected_submenu = 0;
 
-/* Temporary test pet. */
 static ES_Pet test_pet =
 {
     .name = "Test Pet",
-
     .width = 32,
     .height = 32,
-
-    .idle_animation_count = 1,
 
     .behavior = ES_PET_BEHAVIOR_RANDOM,
 
@@ -44,16 +40,14 @@ static ES_Pet test_pet =
         .max_walk_seconds = 5,
         .min_stand_seconds = 2,
         .max_stand_seconds = 4,
-        .random_idle_enabled = true
+        .random_idle_enabled = false
     },
 
     .walk_speed = 65.0f,
-
-    /* Temporary test value: 2 minutes. */
     .sleep_after_seconds = 120,
 
     .can_walk = true,
-    .can_idle = true,
+    .can_idle = false,
     .can_sleep = true,
     .can_react_to_touch = true
 };
@@ -185,14 +179,14 @@ static void handle_pet_preview_input(u32 keys)
         touchPosition touch;
         hidTouchRead(&touch);
 
-        const float pet_x = pet_runtime.position_x;
-        const float pet_y = 190.0f;
+        float pet_x = pet_runtime.position_x;
+        float pet_y = 200.0f;
 
         if (
             touch.px >= pet_x &&
-            touch.px <= pet_x + test_pet.width &&
+            touch.px <= pet_x + 32.0f &&
             touch.py >= pet_y &&
-            touch.py <= pet_y + test_pet.height
+            touch.py <= pet_y + 32.0f
         )
         {
             ES_PetRuntime_Touch(&pet_runtime);
@@ -218,6 +212,8 @@ int main(int argc, char *argv[])
 
     ES_PetRuntime_Init(&pet_runtime, &test_pet);
 
+    u64 previous_time = osGetTime();
+
     while (aptMainLoop())
     {
         hidScanInput();
@@ -238,14 +234,26 @@ int main(int argc, char *argv[])
                 break;
 
             case SCREEN_PET_PREVIEW:
+            {
                 handle_pet_preview_input(keys);
+
+                u64 current_time = osGetTime();
+
+                float delta_seconds =
+                    (float)(current_time - previous_time) / 1000.0f;
+
+                if (delta_seconds > 0.1f)
+                    delta_seconds = 0.1f;
+
+                previous_time = current_time;
 
                 ES_PetRuntime_Update(
                     &pet_runtime,
-                    1.0f / 60.0f,
-                    320.0f
+                    delta_seconds,
+                    288.0f
                 );
                 break;
+            }
 
             default:
                 return_to_main_menu();
