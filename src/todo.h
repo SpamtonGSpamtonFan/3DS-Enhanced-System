@@ -1,0 +1,334 @@
+
+#ifndef THREE_DS_ES_TODO_H
+#define THREE_DS_ES_TODO_H
+
+#include "ui.h"
+
+#define TODO_ROW_HEIGHT 29
+#define TODO_FIRST_ROW_Y 57
+#define TODO_VISIBLE_ROWS 5
+
+#define TODO_ROW_COUNT (FEATURE_COUNT * (ES_SUBMENU_ITEM_COUNT + 1))
+
+static int todo_get_total_progress(void)
+{
+    int total = 0;
+
+    for (int i = 0; i < FEATURE_COUNT; i++)
+        total += es_feature_get_progress(i);
+
+    return total / FEATURE_COUNT;
+}
+
+static int todo_get_row_feature(int row)
+{
+    if (row < 0 || row >= TODO_ROW_COUNT)
+        return -1;
+
+    return row / (ES_SUBMENU_ITEM_COUNT + 1);
+}
+
+static int todo_get_row_submenu(int row)
+{
+    if (row < 0 || row >= TODO_ROW_COUNT)
+        return -1;
+
+    int position = row % (ES_SUBMENU_ITEM_COUNT + 1);
+
+    if (position == 0)
+        return -1;
+
+    return position - 1;
+}
+
+static const char *todo_get_feature_status(int feature_id)
+{
+    int finished = 0;
+    int in_progress = 0;
+
+    for (int i = 0; i < es_submenu_count(feature_id); i++)
+    {
+        const ES_SubmenuItem *item =
+            es_submenu_get(feature_id, i);
+
+        if (item == NULL || item->status == NULL)
+            continue;
+
+        if (
+            strcmp(item->status, "Finished") == 0 ||
+            strcmp(item->status, "Complete") == 0
+        )
+            finished++;
+        else if (
+            strcmp(item->status, "In Progress") == 0 ||
+            strcmp(item->status, "In Development") == 0
+        )
+            in_progress++;
+    }
+
+    if (finished == es_submenu_count(feature_id))
+        return "Finished";
+
+    if (in_progress > 0 || finished > 0)
+        return "In Progress";
+
+    return "Planned";
+}
+
+static void todo_draw_row(int row, int selected, int screen_row)
+{
+    int feature_id = todo_get_row_feature(row);
+    int submenu_id = todo_get_row_submenu(row);
+
+    if (!es_feature_is_valid(feature_id))
+        return;
+
+    float y = TODO_FIRST_ROW_Y +
+              (float)screen_row * TODO_ROW_HEIGHT;
+
+    bool is_selected = row == selected;
+
+    if (submenu_id < 0)
+    {
+        const ES_Feature *feature =
+            es_feature_get(feature_id);
+
+        if (feature == NULL)
+            return;
+
+        int progress = es_feature_get_progress(feature_id);
+        const char *status = todo_get_feature_status(feature_id);
+
+        ui_draw_rounded_panel(
+            10, y, 300, 26, 5,
+            is_selected ? UI_PANEL_ALT : UI_PANEL
+        );
+
+        ui_draw_text(
+            17, y + 3, 0.39f,
+            is_selected ? UI_ACCENT : UI_TEXT,
+            feature->name
+        );
+
+        ui_draw_text(
+            17, y + 16, 0.27f,
+            ui_get_status_color(status),
+            ui_get_status_text(status)
+        );
+
+        ui_draw_progress_bar(
+            213, y + 17, 58, 4,
+            progress
+        );
+
+        char value[8];
+        snprintf(value, sizeof(value), "%d%%", progress);
+
+        ui_draw_text(
+            276, y + 10, 0.30f,
+            UI_TEXT,
+            value
+        );
+    }
+    else
+    {
+        const ES_SubmenuItem *item =
+            es_submenu_get(feature_id, submenu_id);
+
+        if (item == NULL)
+            return;
+
+        int progress =
+            es_submenu_get_progress(feature_id, submenu_id);
+
+        ui_draw_rounded_panel(
+            17, y, 293, 26, 5,
+            is_selected ? UI_PANEL_ALT : UI_PANEL
+        );
+
+        ui_draw_text(
+            27, y + 3, 0.36f,
+            is_selected ? UI_ACCENT : UI_TEXT,
+            item->name
+        );
+
+        ui_draw_text(
+            27, y + 16, 0.27f,
+            ui_get_status_color(item->status),
+            ui_get_status_text(item->status)
+        );
+
+        ui_draw_progress_bar(
+            213, y + 17, 58, 4,
+            progress
+        );
+
+        char value[8];
+        snprintf(value, sizeof(value), "%d%%", progress);
+
+        ui_draw_text(
+            276, y + 10, 0.30f,
+            UI_TEXT,
+            value
+        );
+    }
+}
+
+static void ui_render_todo(int selected, int scroll)
+{
+    if (!ui_initialized)
+        return;
+
+    if (selected < 0)
+        selected = 0;
+
+    if (selected >= TODO_ROW_COUNT)
+        selected = TODO_ROW_COUNT - 1;
+
+    if (scroll < 0)
+        scroll = 0;
+
+    int max_scroll = TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
+
+    if (max_scroll < 0)
+        max_scroll = 0;
+
+    if (scroll > max_scroll)
+        scroll = max_scroll;
+
+    C2D_TextBufClear(ui_text_buffer);
+
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    /* Top screen */
+
+    C2D_TargetClear(ui_top_target, UI_BACKGROUND);
+    C2D_SceneBegin(ui_top_target);
+
+    ui_draw_top_layers();
+
+    ui_draw_rounded_panel(
+        16, 12, 368, 54, 8,
+        UI_PANEL
+    );
+
+    ui_draw_rounded_panel(
+        16, 12, 6, 54, 3,
+        UI_ACCENT
+    );
+
+    ui_draw_text(
+        32, 19, 0.78f,
+        UI_TEXT,
+        "3DS-ES"
+    );
+
+    ui_draw_text(
+        32, 44, 0.40f,
+        UI_MUTED,
+        "DEVELOPER BUILD"
+    );
+
+    ui_draw_rounded_panel(
+        322, 20, 52, 26, 6,
+        UI_PANEL_ALT
+    );
+
+    ui_draw_text(
+        328, 26, 0.43f,
+        UI_ACCENT,
+        UI_VERSION
+    );
+
+    ui_draw_rounded_panel(
+        16, 101, 368, 112, 9,
+        UI_PANEL
+    );
+
+    ui_draw_text(
+        32, 115, 0.45f,
+        UI_ACCENT,
+        "DEVELOPMENT OVERVIEW"
+    );
+
+    ui_draw_text(
+        32, 145, 0.76f,
+        UI_TEXT,
+        "DEV TO-DO"
+    );
+
+    ui_draw_text(
+        32, 181, 0.40f,
+        UI_MUTED,
+        "All features and development tasks"
+    );
+
+    ui_draw_text(
+        32, 220, 0.36f,
+        UI_MUTED,
+        "Nintendo 2DS | Developer Build"
+    );
+
+    /* Bottom screen */
+
+    C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
+    C2D_SceneBegin(ui_bottom_target);
+
+    int total_progress = todo_get_total_progress();
+
+    ui_draw_text(
+        13, 5, 0.50f,
+        UI_TEXT,
+        "PROJECT PROGRESS"
+    );
+
+    char total_text[16];
+    snprintf(
+        total_text,
+        sizeof(total_text),
+        "%d%%",
+        total_progress
+    );
+
+    ui_draw_text(
+        266, 5, 0.43f,
+        UI_ACCENT,
+        total_text
+    );
+
+    ui_draw_progress_bar(
+        13, 27, 294, 7,
+        total_progress
+    );
+
+    ui_draw_text(
+        13, 39, 0.30f,
+        UI_MUTED,
+        "CATEGORY / SUBCATEGORY"
+    );
+
+    for (int i = 0; i < TODO_VISIBLE_ROWS; i++)
+    {
+        int row = scroll + i;
+
+        if (row >= TODO_ROW_COUNT)
+            break;
+
+        todo_draw_row(row, selected, i);
+    }
+
+    ui_draw_rounded_panel(
+        12, 207, 296, 2, 1,
+        UI_BORDER
+    );
+
+    ui_draw_text(
+        15, 216, 0.33f,
+        UI_MUTED,
+        "UP / DOWN: Scroll     B: Back"
+    );
+
+    C3D_FrameEnd(0);
+}
+
+#endif
