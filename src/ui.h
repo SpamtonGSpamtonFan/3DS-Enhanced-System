@@ -26,6 +26,12 @@ static bool ui_initialized = false;
 static float ui_animation_phase = 0.0f;
 static int ui_selected_submenu = 0;
 
+/* Function declarations */
+static inline void ui_render_pet_preview(
+    int selected,
+    ES_PetRuntime *runtime
+);
+
 static void ui_draw_text(
     float x,
     float y,
@@ -92,7 +98,6 @@ static void ui_draw_top(int selected, bool feature_open)
     C2D_SceneBegin(ui_top_target);
 
     ui_draw_panel(16, 16, 368, 52, UI_PANEL);
-
     ui_draw_panel(
         16, 16,
         4.0f + pulse * 2.0f,
@@ -112,17 +117,8 @@ static void ui_draw_top(int selected, bool feature_open)
         feature_open ? "FEATURE MENU" : "CURRENT SECTION"
     );
 
-    ui_draw_text(
-        32, 124, 0.65f,
-        UI_TEXT,
-        feature->name
-    );
-
-    ui_draw_text(
-        32, 157, 0.43f,
-        UI_MUTED,
-        feature->description
-    );
+    ui_draw_text(32, 124, 0.65f, UI_TEXT, feature->name);
+    ui_draw_text(32, 157, 0.43f, UI_MUTED, feature->description);
 
     ui_draw_panel(
         32, 193,
@@ -201,17 +197,8 @@ static void ui_draw_feature(int selected)
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
-    ui_draw_text(
-        16, 12, 0.48f,
-        UI_ACCENT,
-        "FEATURE MENU"
-    );
-
-    ui_draw_text(
-        16, 34, 0.35f,
-        UI_MUTED,
-        "Select an option"
-    );
+    ui_draw_text(16, 12, 0.48f, UI_ACCENT, "FEATURE MENU");
+    ui_draw_text(16, 34, 0.35f, UI_MUTED, "Select an option");
 
     for (int i = 0; i < count; i++)
     {
@@ -251,15 +238,9 @@ static void ui_draw_feature(int selected)
     }
 
     ui_draw_panel(12, 211, 296, 2, UI_BORDER);
-
-    ui_draw_text(
-        16, 222, 0.35f,
-        UI_ACCENT,
-        "A: Open    B: Back"
-    );
+    ui_draw_text(16, 222, 0.35f, UI_ACCENT, "A: Open    B: Back");
 }
 
-/* Draw the temporary pixel test pet. */
 static void ui_draw_test_pet(
     float x,
     float y,
@@ -281,16 +262,15 @@ static void ui_draw_test_pet(
     const float pixel_size = 4.0f;
 
     u32 outline = C2D_Color32(48, 34, 32, 255);
-    u32 orange  = C2D_Color32(235, 133, 55, 255);
-    u32 white   = C2D_Color32(255, 235, 205, 255);
-    u32 eyes    = C2D_Color32(35, 38, 48, 255);
+    u32 orange = C2D_Color32(235, 133, 55, 255);
+    u32 white = C2D_Color32(255, 235, 205, 255);
+    u32 eyes = C2D_Color32(35, 38, 48, 255);
 
     for (int row = 0; row < 8; row++)
     {
         for (int col = 0; col < 8; col++)
         {
             char pixel = sprite[row][col];
-
             u32 color;
 
             switch (pixel)
@@ -298,24 +278,19 @@ static void ui_draw_test_pet(
                 case 'O':
                     color = outline;
                     break;
-
                 case 'F':
                     color = orange;
                     break;
-
                 case 'W':
                     color = white;
                     break;
-
                 case 'E':
                     color = eyes;
                     break;
-
                 default:
                     continue;
             }
 
-            /* Small movement effect while walking. */
             float offset_y = 0.0f;
 
             if (
@@ -347,30 +322,13 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
-    ui_draw_text(
-        16, 10, 0.50f,
-        UI_ACCENT,
-        "PET CREATOR"
-    );
-
-    ui_draw_text(
-        16, 31, 0.35f,
-        UI_MUTED,
-        runtime->active_pet->name
-    );
+    ui_draw_text(16, 10, 0.50f, UI_ACCENT, "PET CREATOR");
+    ui_draw_text(16, 31, 0.35f, UI_MUTED, runtime->active_pet->name);
 
     ui_draw_panel(12, 55, 296, 2, UI_BORDER);
+    ui_draw_panel(12, 66, 296, 105, UI_PANEL);
 
-    ui_draw_panel(
-        12, 66, 296, 105,
-        UI_PANEL
-    );
-
-    ui_draw_text(
-        24, 76, 0.38f,
-        UI_TEXT,
-        "PET PREVIEW"
-    );
+    ui_draw_text(24, 76, 0.38f, UI_TEXT, "PET PREVIEW");
 
     const char *state_text = "Standing";
 
@@ -379,42 +337,25 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
         case ES_PET_STATE_WALKING:
             state_text = "Walking";
             break;
-
         case ES_PET_STATE_IDLE:
             state_text = "Idle";
             break;
-
         case ES_PET_STATE_SLEEPING:
             state_text = "Sleeping";
             break;
-
         case ES_PET_STATE_REACTING:
             state_text = "Reacting!";
             break;
-
         default:
             state_text = "Standing";
             break;
     }
 
-    ui_draw_text(
-        24, 96, 0.42f,
-        UI_ACCENT,
-        state_text
-    );
+    ui_draw_text(24, 96, 0.42f, UI_ACCENT, state_text);
+    ui_draw_text(24, 119, 0.32f, UI_MUTED, "Random behavior enabled");
 
-    ui_draw_text(
-        24, 119, 0.32f,
-        UI_MUTED,
-        "Random behavior enabled"
-    );
+    ui_draw_panel(0, 232, 320, 8, UI_PANEL_ALT);
 
-    ui_draw_panel(
-        0, 232, 320, 8,
-        UI_PANEL_ALT
-    );
-
-    /* Draw the pet near the bottom edge. */
     ui_draw_test_pet(
         runtime->position_x,
         200.0f,
@@ -433,17 +374,8 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
 
     ui_draw_panel(12, 178, 296, 2, UI_BORDER);
 
-    ui_draw_text(
-        12, 218, 0.30f,
-        UI_TEXT,
-        "Touch pet: Wake / React"
-    );
-
-    ui_draw_text(
-        12, 233, 0.28f,
-        UI_MUTED,
-        "B: Back"
-    );
+    ui_draw_text(12, 218, 0.30f, UI_TEXT, "Touch pet: Wake / React");
+    ui_draw_text(12, 233, 0.28f, UI_MUTED, "B: Back");
 }
 
 static inline void ui_set_submenu_selection(int selected)
@@ -527,7 +459,6 @@ static inline void ui_render(int selected, bool feature_open)
     C3D_FrameEnd(0);
 }
 
-/* Render the dedicated pet preview screen. */
 static inline void ui_render_pet_preview(
     int selected,
     ES_PetRuntime *runtime
