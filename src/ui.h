@@ -1,3 +1,4 @@
+
 #ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
@@ -26,7 +27,7 @@
 #define UI_GREEN C2D_Color32(75, 215, 145, 255)
 #define UI_ORANGE C2D_Color32(255, 181, 75, 255)
 
-#define UI_VERSION "v0.4.0"
+#define UI_VERSION "v0.8.0"
 
 #define UI_MAIN_VISIBLE_ITEMS 4
 #define UI_MAIN_ROW_HEIGHT 38
