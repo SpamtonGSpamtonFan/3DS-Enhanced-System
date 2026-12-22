@@ -8,11 +8,11 @@
  * 3DS Enhanced System (3DS-ES)
  * Changelog Data
  *
- * Contains the seven documented development archives.
+ * Contains eight documented development versions.
  * Target: Nintendo 3DS family
  */
 
-#define ES_CHANGELOG_VERSION_COUNT 7
+#define ES_CHANGELOG_VERSION_COUNT 8
 
 typedef struct
 {
@@ -173,6 +173,48 @@ static const ES_ChangelogEntry es_changelog[ES_CHANGELOG_VERSION_COUNT] =
         "COMPARISON\n"
         "- Additional submenu state and progress symbols\n"
         "  are present compared with version 0.6.0."
+    },
+    {
+        "0.8.0",
+        "22 December 2026",
+        "Expanded Feature Planning and Development Overview",
+        "Introduces Pet Creator and Presents categories and a dynamic development task list.",
+        "FEATURE STRUCTURE\n"
+        "- Expanded the feature list from six to eight categories.\n"
+        "- Added Pet Creator as a dedicated feature category.\n"
+        "- Added Presents as a dedicated feature category.\n"
+        "- Updated submenu definitions and progress information.\n"
+        "\n"
+        "PET CREATOR PLANNING\n"
+        "- Added Pet Library to the submenu structure.\n"
+        "- Added Sprite Editor to the submenu structure.\n"
+        "- Added Animation & Behavior to the submenu structure.\n"
+        "- Added Ceiling Hanging & Movement to the submenu structure.\n"
+        "- Documented automatic detection of the uppermost sprite pixels\n"
+        "  as a planned ceiling attachment approach.\n"
+        "\n"
+        "PRESENTS PLANNING\n"
+        "- Added Wrap a Game.\n"
+        "- Added Gift Clone.\n"
+        "- Added Create Indestructible Gift.\n"
+        "- These entries describe planned concepts, not completed\n"
+        "  HOME Menu or title-management functionality.\n"
+        "\n"
+        "DEVELOPMENT OVERVIEW\n"
+        "- Reworked the To-do list to use the actual submenu count\n"
+        "  of each feature category.\n"
+        "- Removed the assumption that every category has four\n"
+        "  submenu entries.\n"
+        "- Added a fixed total of 33 category and submenu rows\n"
+        "  for the current eight-category structure.\n"
+        "- Retained category status, individual progress bars\n"
+        "  and the overall project progress display.\n"
+        "\n"
+        "VERIFICATION STATUS\n"
+        "- Source changes have been prepared.\n"
+        "- A successful build and on-device test are still required.\n"
+        "- Planned concepts must not be interpreted as implemented\n"
+        "  or verified system functionality."
     }
 };
 
