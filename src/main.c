@@ -10,10 +10,12 @@
 #include <3ds.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "ui.h"
 #include "pet.h"
 #include "todo.h"
+#include "changelog.h"
 
 #define MAIN_VISIBLE_ITEMS 4
 #define MAIN_ITEM_Y 58
@@ -22,12 +24,16 @@
 #define SUBMENU_ITEM_Y 53
 #define SUBMENU_ITEM_HEIGHT 51
 
+#define CHANGELOG_LINE_LENGTH 46
+#define CHANGELOG_VISIBLE_LINES 7
+
 typedef enum
 {
     SCREEN_MAIN_MENU = 0,
     SCREEN_FEATURE,
     SCREEN_PET_PREVIEW,
-    SCREEN_TODO
+    SCREEN_TODO,
+    SCREEN_CHANGELOG
 } AppScreen;
 
 static AppScreen current_screen = SCREEN_MAIN_MENU;
@@ -38,6 +44,10 @@ static int main_scroll = 0;
 
 static int todo_selected = 0;
 static int todo_scroll = 0;
+
+/* Changelog navigation */
+static int changelog_version = 0;
+static int changelog_scroll = 0;
 
 static bool ui_dirty = true;
 
@@ -184,6 +194,134 @@ static void move_todo_selection(int direction)
 }
 
 /* =========================================================
+   CHANGELOG NAVIGATION
+   ========================================================= */
+
+/*
+ * Counts the number of display lines after wrapping
+ * the changelog text to the UI line length.
+ */
+
+static int changelog_count_display_lines(const char *text)
+{
+    if (text == NULL)
+        return 0;
+
+    int total_lines = 0;
+    int current_length = 0;
+
+    for (int i = 0; ; i++)
+    {
+        char character = text[i];
+
+        if (character == '\0' || character == '\n')
+        {
+            if (current_length == 0)
+            {
+                total_lines++;
+            }
+            else
+            {
+                total_lines +=
+                    (current_length + CHANGELOG_LINE_LENGTH - 1) /
+                    CHANGELOG_LINE_LENGTH;
+            }
+
+            current_length = 0;
+
+            if (character == '\0')
+                break;
+        }
+        else
+        {
+            current_length++;
+        }
+    }
+
+    return total_lines;
+}
+
+static int get_changelog_max_scroll(void)
+{
+    const ES_ChangelogEntry *entry =
+        es_changelog_get(
+            es_changelog_count() - 1 - changelog_version
+        );
+
+    if (entry == NULL)
+        return 0;
+
+    int total_lines =
+        changelog_count_display_lines(entry->details);
+
+    int max_scroll =
+        total_lines - CHANGELOG_VISIBLE_LINES;
+
+    return max_scroll > 0 ? max_scroll : 0;
+}
+
+static void keep_changelog_scroll_valid(void)
+{
+    if (changelog_scroll < 0)
+        changelog_scroll = 0;
+
+    int max_scroll = get_changelog_max_scroll();
+
+    if (changelog_scroll > max_scroll)
+        changelog_scroll = max_scroll;
+}
+
+static void open_changelog_screen(void)
+{
+    /*
+     * Version index 0 represents the newest entry.
+     */
+
+    changelog_version = 0;
+    changelog_scroll = 0;
+
+    current_screen = SCREEN_CHANGELOG;
+
+    ui_dirty = true;
+}
+
+static void return_from_changelog(void)
+{
+    current_screen = SCREEN_MAIN_MENU;
+
+    ui_dirty = true;
+}
+
+static void move_changelog_version(int direction)
+{
+    int count = es_changelog_count();
+
+    if (count <= 0)
+        return;
+
+    changelog_version += direction;
+
+    if (changelog_version < 0)
+        changelog_version = count - 1;
+
+    if (changelog_version >= count)
+        changelog_version = 0;
+
+    changelog_scroll = 0;
+
+    ui_dirty = true;
+}
+
+static void move_changelog_scroll(int direction)
+{
+    changelog_scroll += direction;
+
+    keep_changelog_scroll_valid();
+
+    ui_dirty = true;
+}
+
+/* =========================================================
    SUBMENU SWITCHES
    ========================================================= */
 
@@ -306,6 +444,9 @@ static void handle_main_menu_input(u32 keys)
     if (keys & KEY_Y)
         open_todo_screen();
 
+    if (keys & KEY_SELECT)
+        open_changelog_screen();
+
     if (keys & KEY_A)
         open_selected_feature();
 }
@@ -368,6 +509,28 @@ static void handle_todo_input(u32 keys)
 
     if (keys & KEY_B)
         return_from_todo();
+}
+
+/* =========================================================
+   CHANGELOG BUTTON INPUT
+   ========================================================= */
+
+static void handle_changelog_input(u32 keys)
+{
+    if (keys & KEY_LEFT)
+        move_changelog_version(1);
+
+    if (keys & KEY_RIGHT)
+        move_changelog_version(-1);
+
+    if (keys & KEY_UP)
+        move_changelog_scroll(-1);
+
+    if (keys & KEY_DOWN)
+        move_changelog_scroll(1);
+
+    if (keys & KEY_B)
+        return_from_changelog();
 }
 
 /* =========================================================
@@ -488,6 +651,26 @@ static void handle_menu_touch(
             else if (movement >= 18)
             {
                 move_todo_selection(-1);
+                touch_last_y = touch.py;
+            }
+        }
+
+        if (
+            touch_moved &&
+            current_screen == SCREEN_CHANGELOG
+        )
+        {
+            int movement =
+                touch.py - touch_last_y;
+
+            if (movement <= -18)
+            {
+                move_changelog_scroll(1);
+                touch_last_y = touch.py;
+            }
+            else if (movement >= 18)
+            {
+                move_changelog_scroll(-1);
                 touch_last_y = touch.py;
             }
         }
@@ -673,6 +856,10 @@ int main(int argc, char *argv[])
                 handle_todo_input(keys_down);
                 break;
 
+            case SCREEN_CHANGELOG:
+                handle_changelog_input(keys_down);
+                break;
+
             default:
                 return_to_main_menu();
                 break;
@@ -722,6 +909,18 @@ int main(int argc, char *argv[])
                 ui_render_todo(
                     todo_selected,
                     todo_scroll
+                );
+
+                ui_dirty = false;
+            }
+        }
+        else if (current_screen == SCREEN_CHANGELOG)
+        {
+            if (ui_dirty)
+            {
+                ui_render_changelog(
+                    changelog_version,
+                    changelog_scroll
                 );
 
                 ui_dirty = false;
