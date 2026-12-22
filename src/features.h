@@ -12,6 +12,9 @@
  * Version: 0.4.0
  */
 
+/* Maximum number of submenu entries in any category. */
+#define ES_SUBMENU_ITEM_COUNT 4
+
 typedef enum
 {
     FEATURE_HOME_MENU = 0,
@@ -40,254 +43,84 @@ typedef struct
     const char *name;
     const char *description;
     const char *status;
-
     int progress;
     bool enabled_by_default;
-
 } ES_SubmenuItem;
 
-/* =========================================================
-   HOME MENU
-   ========================================================= */
+/* HOME Menu */
 
 static const ES_SubmenuItem es_home_menu[] =
 {
-    {
-        "Folder Management",
-        "Manage HOME Menu folders.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Icon Limits",
-        "Explore expanded icon limits.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Compatibility",
-        "Check HOME Menu compatibility.",
-        "Planned",
-        0,
-        false
-    }
+    {"Folder Management", "Manage HOME Menu folders.", "Planned", 0, false},
+    {"Icon Limits", "Explore expanded icon limits.", "Planned", 0, false},
+    {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false}
 };
 
-/* =========================================================
-   BADGE MANAGER
-   ========================================================= */
+/* Badge Manager */
 
 static const ES_SubmenuItem es_badge_manager[] =
 {
-    {
-        "Browse Badges",
-        "Browse installed badge collections.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Collection Storage",
-        "Manage badge collection capacity.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Badge Placement",
-        "Manage badge placement.",
-        "Planned",
-        0,
-        false
-    }
+    {"Browse Badges", "Browse installed badge collections.", "Planned", 0, false},
+    {"Collection Storage", "Manage badge collection capacity.", "Planned", 0, false},
+    {"Badge Placement", "Manage badge placement.", "Planned", 0, false}
 };
 
-/* =========================================================
-   SYSTEM SETTINGS
-   ========================================================= */
+/* System Settings */
 
 static const ES_SubmenuItem es_system_settings[] =
 {
-    {
-        "Storage Information",
-        "View storage sizes and information.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Proxy Profiles",
-        "Manage saved proxy profiles.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Network Settings",
-        "View network configuration.",
-        "Planned",
-        0,
-        false
-    }
+    {"Storage Information", "View storage sizes and information.", "Planned", 0, false},
+    {"Proxy Profiles", "Manage saved proxy profiles.", "Planned", 0, false},
+    {"Network Settings", "View network configuration.", "Planned", 0, false}
 };
 
-/* =========================================================
-   SCREEN STREAMING
-   ========================================================= */
+/* Screen Streaming */
 
 static const ES_SubmenuItem es_screen_streaming[] =
 {
-    {
-        "Connection Setup",
-        "Prepare a wireless connection.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "QR Code",
-        "Prepare mobile connection pairing.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Receiver Information",
-        "View streaming requirements.",
-        "Planned",
-        0,
-        false
-    }
+    {"Connection Setup", "Prepare a wireless connection.", "Planned", 0, false},
+    {"QR Code", "Prepare mobile connection pairing.", "Planned", 0, false},
+    {"Receiver Information", "View streaming requirements.", "Planned", 0, false}
 };
 
-/* =========================================================
-   DISCORD
-   ========================================================= */
+/* Discord */
 
 static const ES_SubmenuItem es_discord[] =
 {
-    {
-        "Link Account",
-        "Prepare secure account linking.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Connection Status",
-        "View account connection status.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Privacy Information",
-        "Learn about secure account access.",
-        "Planned",
-        0,
-        false
-    }
+    {"Link Account", "Prepare secure account linking.", "Planned", 0, false},
+    {"Connection Status", "View account connection status.", "Planned", 0, false},
+    {"Privacy Information", "Learn about secure account access.", "Planned", 0, false}
 };
 
-/* =========================================================
-   SYSTEM UPDATES
-   ========================================================= */
+/* System Updates */
 
 static const ES_SubmenuItem es_system_updates[] =
 {
-    {
-        "Check for Updates",
-        "Check for available releases.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Release Information",
-        "View version and release details.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Update Safety",
-        "View update verification information.",
-        "Planned",
-        0,
-        false
-    }
+    {"Check for Updates", "Check for available releases.", "Planned", 0, false},
+    {"Release Information", "View version and release details.", "Planned", 0, false},
+    {"Update Safety", "View update verification information.", "Planned", 0, false}
 };
 
-/* =========================================================
-   PET CREATOR
-   ========================================================= */
+/* Pet Creator */
 
 static const ES_SubmenuItem es_pet_creator[] =
 {
-    {
-        "Pet Library",
-        "Create, rename and manage saved pets.",
-        "In Development",
-        20,
-        false
-    },
-    {
-        "Sprite Editor",
-        "Draw sprites and choose colors.",
-        "In Development",
-        20,
-        false
-    },
-    {
-        "Animation & Behavior",
-        "Animations, idle behavior and ceiling hanging.",
-        "In Development",
-        20,
-        false
-    },
-    {
-        "Ceiling Movement",
-        "Automatic attachment detection and ceiling movement.",
-        "Planned",
-        0,
-        false
-    }
+    {"Pet Library", "Create, rename and manage saved pets.", "In Development", 20, false},
+    {"Sprite Editor", "Draw sprites and choose colors.", "In Development", 20, false},
+    {"Animation & Behavior", "Animations, idle behavior and ceiling hanging.", "In Development", 20, false},
+    {"Ceiling Movement", "Automatic attachment detection and ceiling movement.", "Planned", 0, false}
 };
 
-/* =========================================================
-   PRESENTS
-   ========================================================= */
+/* Presents */
 
 static const ES_SubmenuItem es_presents[] =
 {
-    {
-        "Wrap a Game",
-        "Turn an existing game into a gift presentation.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Gift Clone",
-        "Create a metadata-based gift representation.",
-        "Planned",
-        0,
-        false
-    },
-    {
-        "Create Indestructible Gift",
-        "Create and manage recursive gift presentations.",
-        "Planned",
-        0,
-        false
-    }
+    {"Wrap a Game", "Turn an existing game into a gift presentation.", "Planned", 0, false},
+    {"Gift Clone", "Create a metadata-based gift representation.", "Planned", 0, false},
+    {"Create Indestructible Gift", "Create and manage recursive gift presentations.", "Planned", 0, false}
 };
 
-/* =========================================================
-   MAIN FEATURE DEFINITIONS
-   ========================================================= */
+/* Main feature definitions */
 
 static const ES_Feature es_features[FEATURE_COUNT] =
 {
@@ -357,9 +190,7 @@ static const ES_Feature es_features[FEATURE_COUNT] =
     }
 };
 
-/* =========================================================
-   SUBMENU LOOKUP
-   ========================================================= */
+/* Submenu lookup */
 
 static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 {
@@ -375,28 +206,24 @@ static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 
 static const int es_submenu_counts[FEATURE_COUNT] =
 {
-    3, /* HOME Menu */
-    3, /* Badge Manager */
-    3, /* System Settings */
-    3, /* Screen Streaming */
-    3, /* Discord */
-    3, /* System Updates */
-    4, /* Pet Creator */
-    3  /* Presents */
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    3
 };
 
-/* =========================================================
-   VALIDATION
-   ========================================================= */
+/* Validation */
 
 static inline bool es_feature_is_valid(int id)
 {
     return id >= 0 && id < FEATURE_COUNT;
 }
 
-/* =========================================================
-   GET FEATURE
-   ========================================================= */
+/* Get feature */
 
 static inline const ES_Feature *es_feature_get(int id)
 {
@@ -406,9 +233,7 @@ static inline const ES_Feature *es_feature_get(int id)
     return &es_features[id];
 }
 
-/* =========================================================
-   GET SUBMENU COUNT
-   ========================================================= */
+/* Get submenu count */
 
 static inline int es_submenu_count(int feature_id)
 {
@@ -418,9 +243,7 @@ static inline int es_submenu_count(int feature_id)
     return es_submenu_counts[feature_id];
 }
 
-/* =========================================================
-   GET SUBMENU ITEM
-   ========================================================= */
+/* Get submenu item */
 
 static inline const ES_SubmenuItem *es_submenu_get(
     int feature_id,
@@ -439,9 +262,7 @@ static inline const ES_SubmenuItem *es_submenu_get(
     return &es_submenus[feature_id][item_id];
 }
 
-/* =========================================================
-   GET INDIVIDUAL SUBMENU PROGRESS
-   ========================================================= */
+/* Get individual submenu progress */
 
 static inline int es_submenu_get_progress(
     int feature_id,
@@ -463,9 +284,7 @@ static inline int es_submenu_get_progress(
     return item->progress;
 }
 
-/* =========================================================
-   CALCULATE OVERALL FEATURE PROGRESS
-   ========================================================= */
+/* Calculate overall feature progress */
 
 static inline int es_feature_get_progress(int feature_id)
 {
@@ -480,10 +299,7 @@ static inline int es_feature_get_progress(int feature_id)
 
     for (int i = 0; i < count; i++)
     {
-        total += es_submenu_get_progress(
-            feature_id,
-            i
-        );
+        total += es_submenu_get_progress(feature_id, i);
     }
 
     return total / count;
