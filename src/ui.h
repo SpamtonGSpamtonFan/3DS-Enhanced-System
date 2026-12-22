@@ -32,8 +32,8 @@
 #define UI_MAIN_ROW_HEIGHT 38
 
 #define UI_SUBMENU_CARD_Y 53
-#define UI_SUBMENU_ROW_HEIGHT 51
-#define UI_SUBMENU_CARD_HEIGHT 46
+#define UI_SUBMENU_ROW_HEIGHT 36
+#define UI_SUBMENU_CARD_HEIGHT 33
 
 #define UI_CHANGELOG_VISIBLE_LINES 7
 #define UI_CHANGELOG_LINE_LENGTH 46
@@ -254,7 +254,10 @@ static inline bool ui_submenu_is_enabled(
     if (!es_feature_is_valid(feature_id))
         return false;
 
-    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_count(feature_id)
+    )
         return false;
 
     return ui_submenu_enabled[feature_id][item_id];
@@ -295,7 +298,10 @@ static inline void ui_submenu_toggle(
     if (!es_feature_is_valid(feature_id))
         return;
 
-    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_count(feature_id)
+    )
         return;
 
     ui_submenu_set_enabled(
@@ -306,11 +312,14 @@ static inline void ui_submenu_toggle(
 }
 
 static inline int ui_submenu_toggle_get_hit(
+    int feature_id,
     int touch_x,
     int touch_y
 )
 {
-    for (int i = 0; i < ES_SUBMENU_ITEM_COUNT; i++)
+    int count = es_submenu_count(feature_id);
+
+    for (int i = 0; i < count; i++)
     {
         int top =
             UI_SUBMENU_CARD_Y +
@@ -319,8 +328,8 @@ static inline int ui_submenu_toggle_get_hit(
         if (
             touch_x >= 263 &&
             touch_x <= 304 &&
-            touch_y >= top + 10 &&
-            touch_y <= top + 34
+            touch_y >= top + 6 &&
+            touch_y <= top + 27
         )
             return i;
     }
@@ -416,25 +425,10 @@ static void ui_draw_top_layers(void)
 {
     ui_draw_panel(0, 0, 400, 240, UI_BACKGROUND);
 
-    ui_draw_panel(
-        0, 70, 400, 8,
-        C2D_Color32(17, 40, 67, 255)
-    );
-
-    ui_draw_panel(
-        0, 78, 400, 6,
-        C2D_Color32(20, 50, 82, 255)
-    );
-
-    ui_draw_panel(
-        0, 84, 400, 5,
-        C2D_Color32(23, 60, 98, 255)
-    );
-
-    ui_draw_panel(
-        0, 89, 400, 4,
-        C2D_Color32(25, 69, 111, 255)
-    );
+    ui_draw_panel(0, 70, 400, 8, C2D_Color32(17, 40, 67, 255));
+    ui_draw_panel(0, 78, 400, 6, C2D_Color32(20, 50, 82, 255));
+    ui_draw_panel(0, 84, 400, 5, C2D_Color32(23, 60, 98, 255));
+    ui_draw_panel(0, 89, 400, 4, C2D_Color32(25, 69, 111, 255));
 
     ui_draw_panel(0, 73, 18, 5, UI_ACCENT_DARK);
     ui_draw_panel(26, 81, 12, 4, UI_ACCENT_DARK);
@@ -462,30 +456,16 @@ static void ui_draw_top(int selected, bool feature_open)
 
     ui_draw_top_layers();
 
-    ui_draw_rounded_panel(
-        16, 12, 368, 54, 8,
-        UI_PANEL
-    );
-
-    ui_draw_rounded_panel(
-        16, 12, 6, 54, 3,
-        UI_ACCENT
-    );
+    ui_draw_rounded_panel(16, 12, 368, 54, 8, UI_PANEL);
+    ui_draw_rounded_panel(16, 12, 6, 54, 3, UI_ACCENT);
 
     ui_draw_text(32, 19, 0.78f, UI_TEXT, "3DS-ES");
     ui_draw_text(32, 44, 0.40f, UI_MUTED, "ENHANCED SYSTEM");
 
-    ui_draw_rounded_panel(
-        322, 20, 52, 26, 6,
-        UI_PANEL_ALT
-    );
-
+    ui_draw_rounded_panel(322, 20, 52, 26, 6, UI_PANEL_ALT);
     ui_draw_text(328, 26, 0.43f, UI_ACCENT, UI_VERSION);
 
-    ui_draw_rounded_panel(
-        16, 101, 368, 112, 9,
-        UI_PANEL
-    );
+    ui_draw_rounded_panel(16, 101, 368, 112, 9, UI_PANEL);
 
     if (feature != NULL)
     {
@@ -495,17 +475,8 @@ static void ui_draw_top(int selected, bool feature_open)
             feature_open ? "FEATURE MENU" : "MAIN MENU"
         );
 
-        ui_draw_text(
-            32, 140, 0.72f,
-            UI_TEXT,
-            feature->name
-        );
-
-        ui_draw_text(
-            32, 178, 0.42f,
-            UI_MUTED,
-            feature->description
-        );
+        ui_draw_text(32, 140, 0.72f, UI_TEXT, feature->name);
+        ui_draw_text(32, 178, 0.42f, UI_MUTED, feature->description);
     }
 
     ui_draw_text(
@@ -531,9 +502,7 @@ static void ui_draw_feature_card(
     if (feature == NULL)
         return;
 
-    float y =
-        58.0f + (float)row * UI_MAIN_ROW_HEIGHT;
-
+    float y = 58.0f + (float)row * UI_MAIN_ROW_HEIGHT;
     bool is_selected = feature_id == selected;
 
     ui_draw_rounded_panel(
@@ -542,12 +511,7 @@ static void ui_draw_feature_card(
     );
 
     if (is_selected)
-    {
-        ui_draw_rounded_panel(
-            12, y + 5, 4, 24, 2,
-            UI_ACCENT
-        );
-    }
+        ui_draw_rounded_panel(12, y + 5, 4, 24, 2, UI_ACCENT);
 
     ui_draw_text(
         23, y + 3, 0.42f,
@@ -563,25 +527,13 @@ static void ui_draw_feature_card(
 
     int progress = es_feature_get_progress(feature_id);
 
-    ui_draw_progress_bar(
-        174, y + 23, 92, 5,
-        progress
-    );
+    ui_draw_progress_bar(174, y + 23, 92, 5, progress);
 
     char progress_text[8];
 
-    snprintf(
-        progress_text,
-        sizeof(progress_text),
-        "%d%%",
-        progress
-    );
+    snprintf(progress_text, sizeof(progress_text), "%d%%", progress);
 
-    ui_draw_text(
-        270, y + 17, 0.34f,
-        UI_TEXT,
-        progress_text
-    );
+    ui_draw_text(270, y + 17, 0.34f, UI_TEXT, progress_text);
 }
 
 static void ui_draw_main_menu(
@@ -593,12 +545,7 @@ static void ui_draw_main_menu(
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(16, 8, 0.62f, UI_TEXT, "MAIN MENU");
-
-    ui_draw_text(
-        16, 34, 0.40f,
-        UI_MUTED,
-        "Features and development progress"
-    );
+    ui_draw_text(16, 34, 0.40f, UI_MUTED, "Features and development progress");
 
     for (int row = 0; row < UI_MAIN_VISIBLE_ITEMS; row++)
     {
@@ -607,29 +554,12 @@ static void ui_draw_main_menu(
         if (feature_id >= FEATURE_COUNT)
             break;
 
-        ui_draw_feature_card(
-            feature_id,
-            row,
-            selected
-        );
+        ui_draw_feature_card(feature_id, row, selected);
     }
 
-    ui_draw_rounded_panel(
-        12, 216, 296, 2, 1,
-        UI_BORDER
-    );
-
-    ui_draw_text(
-        16, 220, 0.32f,
-        UI_MUTED,
-        "A: Open | Y: To-Do"
-    );
-
-    ui_draw_text(
-        16, 231, 0.32f,
-        UI_ACCENT,
-        "SELECT: Changelog"
-    );
+    ui_draw_rounded_panel(12, 216, 296, 2, 1, UI_BORDER);
+    ui_draw_text(16, 220, 0.32f, UI_MUTED, "A: Open | Y: To-Do");
+    ui_draw_text(16, 231, 0.32f, UI_ACCENT, "SELECT: Changelog");
 }
 
 /* =========================================================
@@ -657,26 +587,21 @@ static void ui_draw_submenu_card(
     ui_draw_rounded_panel(
         12, y,
         296, UI_SUBMENU_CARD_HEIGHT,
-        7,
+        6,
         is_selected ? UI_PANEL_ALT : UI_PANEL
     );
 
     if (is_selected)
-    {
-        ui_draw_rounded_panel(
-            12, y + 7, 4, 32, 2,
-            UI_ACCENT
-        );
-    }
+        ui_draw_rounded_panel(12, y + 5, 4, 23, 2, UI_ACCENT);
 
     ui_draw_text(
-        25, y + 4, 0.43f,
+        25, y + 2, 0.40f,
         is_selected ? UI_ACCENT : UI_TEXT,
         item->name
     );
 
     ui_draw_text(
-        25, y + 24, 0.34f,
+        25, y + 17, 0.29f,
         ui_get_status_color(item->status),
         ui_get_status_text(item->status)
     );
@@ -684,32 +609,20 @@ static void ui_draw_submenu_card(
     int progress =
         es_submenu_get_progress(feature_id, item_id);
 
-    ui_draw_progress_bar(
-        132, y + 33, 75, 5,
-        progress
-    );
+    ui_draw_progress_bar(132, y + 24, 75, 4, progress);
 
     char progress_text[8];
 
-    snprintf(
-        progress_text,
-        sizeof(progress_text),
-        "%d%%",
-        progress
-    );
+    snprintf(progress_text, sizeof(progress_text), "%d%%", progress);
 
-    ui_draw_text(
-        211, y + 27, 0.34f,
-        UI_TEXT,
-        progress_text
-    );
+    ui_draw_text(211, y + 18, 0.30f, UI_TEXT, progress_text);
 
     bool available =
         item->status != NULL &&
         strcmp(item->status, "Planned") != 0;
 
     ui_draw_toggle(
-        264, y + 14,
+        264, y + 7,
         ui_submenu_is_enabled(feature_id, item_id),
         available
     );
@@ -731,14 +644,11 @@ static void ui_draw_feature(int selected)
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(16, 7, 0.58f, UI_ACCENT, "FEATURE MENU");
+    ui_draw_text(16, 30, 0.43f, UI_MUTED, feature->name);
 
-    ui_draw_text(
-        16, 30, 0.43f,
-        UI_MUTED,
-        feature->name
-    );
+    int count = es_submenu_count(selected);
 
-    for (int i = 0; i < es_submenu_count(selected); i++)
+    for (int i = 0; i < count; i++)
     {
         ui_draw_submenu_card(
             selected,
@@ -747,10 +657,7 @@ static void ui_draw_feature(int selected)
         );
     }
 
-    ui_draw_rounded_panel(
-        12, 210, 296, 2, 1,
-        UI_BORDER
-    );
+    ui_draw_rounded_panel(12, 210, 296, 2, 1, UI_BORDER);
 
     ui_draw_text(
         16, 220, 0.36f,
@@ -787,54 +694,20 @@ static void ui_draw_changelog_top(int version_index)
 
     ui_draw_top_layers();
 
-    ui_draw_rounded_panel(
-        16, 12, 368, 54, 8,
-        UI_PANEL
-    );
-
-    ui_draw_rounded_panel(
-        16, 12, 6, 54, 3,
-        UI_ACCENT
-    );
+    ui_draw_rounded_panel(16, 12, 368, 54, 8, UI_PANEL);
+    ui_draw_rounded_panel(16, 12, 6, 54, 3, UI_ACCENT);
 
     ui_draw_text(32, 19, 0.78f, UI_TEXT, "3DS-ES");
+    ui_draw_text(32, 44, 0.40f, UI_MUTED, "DEVELOPMENT HISTORY");
 
-    ui_draw_text(
-        32, 44, 0.40f,
-        UI_MUTED,
-        "DEVELOPMENT HISTORY"
-    );
-
-    ui_draw_rounded_panel(
-        16, 101, 368, 112, 9,
-        UI_PANEL
-    );
-
-    ui_draw_text(
-        32, 114, 0.45f,
-        UI_ACCENT,
-        "CHANGELOG"
-    );
+    ui_draw_rounded_panel(16, 101, 368, 112, 9, UI_PANEL);
+    ui_draw_text(32, 114, 0.45f, UI_ACCENT, "CHANGELOG");
 
     if (entry != NULL)
     {
-        ui_draw_text(
-            32, 140, 0.80f,
-            UI_TEXT,
-            entry->version
-        );
-
-        ui_draw_text(
-            32, 174, 0.43f,
-            UI_MUTED,
-            entry->title
-        );
-
-        ui_draw_text(
-            32, 195, 0.38f,
-            UI_MUTED,
-            entry->date
-        );
+        ui_draw_text(32, 140, 0.80f, UI_TEXT, entry->version);
+        ui_draw_text(32, 174, 0.43f, UI_MUTED, entry->title);
+        ui_draw_text(32, 195, 0.38f, UI_MUTED, entry->date);
     }
 
     ui_draw_text(
@@ -891,9 +764,7 @@ static int ui_changelog_draw_wrapped(
             {
                 ui_draw_text(
                     17,
-                    start_y +
-                        (float)drawn_lines *
-                        UI_CHANGELOG_LINE_HEIGHT,
+                    start_y + (float)drawn_lines * UI_CHANGELOG_LINE_HEIGHT,
                     0.36f,
                     UI_TEXT,
                     line
@@ -927,20 +798,11 @@ static void ui_draw_changelog(
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
-    ui_draw_text(
-        16, 7, 0.58f,
-        UI_ACCENT,
-        "CHANGELOG"
-    );
+    ui_draw_text(16, 7, 0.58f, UI_ACCENT, "CHANGELOG");
 
     if (entry == NULL)
     {
-        ui_draw_text(
-            16, 60, 0.45f,
-            UI_TEXT,
-            "No changelog entry available."
-        );
-
+        ui_draw_text(16, 60, 0.45f, UI_TEXT, "No changelog entry available.");
         return;
     }
 
@@ -954,33 +816,14 @@ static void ui_draw_changelog(
         entry->date
     );
 
-    ui_draw_text(
-        16, 29, 0.39f,
-        UI_MUTED,
-        version_label
-    );
+    ui_draw_text(16, 29, 0.39f, UI_MUTED, version_label);
 
-    ui_draw_rounded_panel(
-        12, 50, 296, 25, 6,
-        UI_PANEL
-    );
+    ui_draw_rounded_panel(12, 50, 296, 25, 6, UI_PANEL);
+    ui_draw_text(20, 56, 0.38f, UI_ACCENT, entry->title);
 
-    ui_draw_text(
-        20, 56, 0.38f,
-        UI_ACCENT,
-        entry->title
-    );
+    ui_draw_text(16, 82, 0.35f, UI_MUTED, entry->summary);
 
-    ui_draw_text(
-        16, 82, 0.35f,
-        UI_MUTED,
-        entry->summary
-    );
-
-    ui_draw_rounded_panel(
-        12, 101, 296, 2, 1,
-        UI_BORDER
-    );
+    ui_draw_rounded_panel(12, 101, 296, 2, 1, UI_BORDER);
 
     ui_changelog_draw_wrapped(
         entry->details,
@@ -989,10 +832,7 @@ static void ui_draw_changelog(
         109.0f
     );
 
-    ui_draw_rounded_panel(
-        12, 216, 296, 2, 1,
-        UI_BORDER
-    );
+    ui_draw_rounded_panel(12, 216, 296, 2, 1, UI_BORDER);
 
     ui_draw_text(
         16, 225, 0.34f,
@@ -1039,24 +879,11 @@ static void ui_draw_test_pet(
 
             switch (pixel)
             {
-                case 'O':
-                    color = outline;
-                    break;
-
-                case 'F':
-                    color = orange;
-                    break;
-
-                case 'W':
-                    color = white;
-                    break;
-
-                case 'E':
-                    color = eyes;
-                    break;
-
-                default:
-                    continue;
+                case 'O': color = outline; break;
+                case 'F': color = orange; break;
+                case 'W': color = white; break;
+                case 'E': color = eyes; break;
+                default: continue;
             }
 
             float offset_y = 0.0f;
@@ -1066,9 +893,7 @@ static void ui_draw_test_pet(
                 row == 7 &&
                 ((int)(osGetTime() / 150) % 2 == 0)
             )
-            {
                 offset_y = -2.0f;
-            }
 
             C2D_DrawRectSolid(
                 x + (float)col * pixel_size,
@@ -1095,65 +920,26 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(16, 8, 0.58f, UI_ACCENT, "PET CREATOR");
+    ui_draw_text(16, 34, 0.42f, UI_MUTED, runtime->active_pet->name);
 
-    ui_draw_text(
-        16, 34, 0.42f,
-        UI_MUTED,
-        runtime->active_pet->name
-    );
-
-    ui_draw_rounded_panel(
-        12, 70, 296, 95, 8,
-        UI_PANEL
-    );
-
-    ui_draw_text(
-        24, 82, 0.50f,
-        UI_TEXT,
-        "PET PREVIEW"
-    );
+    ui_draw_rounded_panel(12, 70, 296, 95, 8, UI_PANEL);
+    ui_draw_text(24, 82, 0.50f, UI_TEXT, "PET PREVIEW");
 
     const char *state_text = "Standing";
 
     switch (runtime->state)
     {
-        case ES_PET_STATE_WALKING:
-            state_text = "Walking";
-            break;
-
-        case ES_PET_STATE_IDLE:
-            state_text = "Idle";
-            break;
-
-        case ES_PET_STATE_SLEEPING:
-            state_text = "Sleeping";
-            break;
-
-        case ES_PET_STATE_REACTING:
-            state_text = "Reacting!";
-            break;
-
-        default:
-            state_text = "Standing";
-            break;
+        case ES_PET_STATE_WALKING: state_text = "Walking"; break;
+        case ES_PET_STATE_IDLE: state_text = "Idle"; break;
+        case ES_PET_STATE_SLEEPING: state_text = "Sleeping"; break;
+        case ES_PET_STATE_REACTING: state_text = "Reacting!"; break;
+        default: state_text = "Standing"; break;
     }
 
-    ui_draw_text(
-        24, 112, 0.52f,
-        UI_ACCENT,
-        state_text
-    );
+    ui_draw_text(24, 112, 0.52f, UI_ACCENT, state_text);
+    ui_draw_text(24, 140, 0.40f, UI_MUTED, "Random movement");
 
-    ui_draw_text(
-        24, 140, 0.40f,
-        UI_MUTED,
-        "Random movement"
-    );
-
-    ui_draw_rounded_panel(
-        12, 178, 296, 2, 1,
-        UI_BORDER
-    );
+    ui_draw_rounded_panel(12, 178, 296, 2, 1, UI_BORDER);
 
     ui_draw_test_pet(
         runtime->position_x,
@@ -1171,11 +957,7 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
         );
     }
 
-    ui_draw_text(
-        12, 220, 0.38f,
-        UI_TEXT,
-        "Touch pet: Wake / React"
-    );
+    ui_draw_text(12, 220, 0.38f, UI_TEXT, "Touch pet: Wake / React");
 }
 
 /* =========================================================
@@ -1213,16 +995,8 @@ static inline bool ui_init(void)
 
     C2D_Prepare();
 
-    ui_top_target = C2D_CreateScreenTarget(
-        GFX_TOP,
-        GFX_LEFT
-    );
-
-    ui_bottom_target = C2D_CreateScreenTarget(
-        GFX_BOTTOM,
-        GFX_LEFT
-    );
-
+    ui_top_target = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
+    ui_bottom_target = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
     ui_text_buffer = C2D_TextBufNew(8192);
 
     if (
@@ -1290,11 +1064,16 @@ static inline void ui_render_changelog(
     if (!ui_initialized)
         return;
 
+    int count = es_changelog_count();
+
+    if (count <= 0)
+        return;
+
     if (version_index < 0)
         version_index = 0;
 
-    if (version_index >= es_changelog_count())
-        version_index = es_changelog_count() - 1;
+    if (version_index >= count)
+        version_index = count - 1;
 
     if (detail_scroll < 0)
         detail_scroll = 0;
