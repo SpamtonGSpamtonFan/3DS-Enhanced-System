@@ -115,10 +115,10 @@ static const ES_ChangelogEntry es_changelog[ES_CHANGELOG_VERSION_COUNT] =
         "\n"
         "RESULT\n"
         "- No new program feature or code change could be confirmed.\n"
-        "- This archive is documented to preserve all seven\n"
-        "  supplied development archive entries.\n"
-        "- It represents a repeated export, not a verified\n"
-        "  functional update."
+        "- All included build files are identical to the version 0.4.0 archive.\n"
+        "- This entry documents a repeated export rather than a new\n"
+        "  functional development version.\n"
+        "- No additional functionality was verified."
     },
     {
         "0.6.0",
