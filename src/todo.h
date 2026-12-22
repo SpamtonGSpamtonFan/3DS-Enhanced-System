@@ -4,49 +4,119 @@
 
 #include "ui.h"
 
+/* =========================================================
+   TODO SETTINGS
+   ========================================================= */
+
 #define TODO_ROW_HEIGHT 29
 #define TODO_FIRST_ROW_Y 57
 #define TODO_VISIBLE_ROWS 5
 
-#define TODO_ROW_COUNT (FEATURE_COUNT * (ES_SUBMENU_ITEM_COUNT + 1))
+/*
+ * 8 feature categories
+ * 25 submenu entries:
+ * 6 categories with 3 entries = 18
+ * Pet Creator = 4
+ * Presents = 3
+ *
+ * Total: 8 + 25 = 33 entries
+ */
+
+#define TODO_ROW_COUNT 33
+
+/* =========================================================
+   TOTAL PROJECT PROGRESS
+   ========================================================= */
 
 static int todo_get_total_progress(void)
 {
     int total = 0;
 
     for (int i = 0; i < FEATURE_COUNT; i++)
+    {
         total += es_feature_get_progress(i);
+    }
 
     return total / FEATURE_COUNT;
 }
+
+/* =========================================================
+   ROW TO FEATURE LOOKUP
+   ========================================================= */
 
 static int todo_get_row_feature(int row)
 {
     if (row < 0 || row >= TODO_ROW_COUNT)
         return -1;
 
-    return row / (ES_SUBMENU_ITEM_COUNT + 1);
+    int current_row = 0;
+
+    for (int feature = 0; feature < FEATURE_COUNT; feature++)
+    {
+        if (row == current_row)
+            return feature;
+
+        current_row++;
+
+        int count = es_submenu_count(feature);
+
+        if (row < current_row + count)
+            return feature;
+
+        current_row += count;
+    }
+
+    return -1;
 }
+
+/* =========================================================
+   ROW TO SUBMENU LOOKUP
+   ========================================================= */
 
 static int todo_get_row_submenu(int row)
 {
     if (row < 0 || row >= TODO_ROW_COUNT)
         return -1;
 
-    int position = row % (ES_SUBMENU_ITEM_COUNT + 1);
+    int current_row = 0;
 
-    if (position == 0)
-        return -1;
+    for (int feature = 0; feature < FEATURE_COUNT; feature++)
+    {
+        /* Main feature row */
+        if (row == current_row)
+            return -1;
 
-    return position - 1;
+        current_row++;
+
+        int count = es_submenu_count(feature);
+
+        if (row < current_row + count)
+            return row - current_row;
+
+        current_row += count;
+    }
+
+    return -1;
 }
+
+/* =========================================================
+   FEATURE STATUS
+   ========================================================= */
 
 static const char *todo_get_feature_status(int feature_id)
 {
+    if (!es_feature_is_valid(feature_id))
+        return "Planned";
+
     int finished = 0;
     int in_progress = 0;
 
-    for (int i = 0; i < es_submenu_count(feature_id); i++)
+    int count = es_submenu_count(feature_id);
+
+    if (count <= 0)
+        return "Planned";
+
+    for (int i = 0; i < count; i++)
     {
         const ES_SubmenuItem *item =
             es_submenu_get(feature_id, i);
@@ -58,15 +128,19 @@ static const char *todo_get_feature_status(int feature_id)
             strcmp(item->status, "Finished") == 0 ||
             strcmp(item->status, "Complete") == 0
         )
+        {
             finished++;
+        }
         else if (
             strcmp(item->status, "In Progress") == 0 ||
             strcmp(item->status, "In Development") == 0
         )
+        {
             in_progress++;
+        }
     }
 
-    if (finished == es_submenu_count(feature_id))
+    if (finished == count)
         return "Finished";
 
     if (in_progress > 0 || finished > 0)
@@ -75,7 +149,15 @@ static const char *todo_get_feature_status(int feature_id)
     return "Planned";
 }
 
-static void todo_draw_row(int row, int selected, int screen_row)
+/* =========================================================
+   DRAW TODO ROW
+   ========================================================= */
+
+static void todo_draw_row(
+    int row,
+    int selected,
+    int screen_row
+)
 {
     int feature_id = todo_get_row_feature(row);
     int submenu_id = todo_get_row_submenu(row);
@@ -83,10 +165,15 @@ static void todo_draw_row(int row, int selected, int screen_row)
     if (!es_feature_is_valid(feature_id))
         return;
 
-    float y = TODO_FIRST_ROW_Y +
-              (float)screen_row * TODO_ROW_HEIGHT;
+    float y =
+        TODO_FIRST_ROW_Y +
+        (float)screen_row * TODO_ROW_HEIGHT;
 
     bool is_selected = row == selected;
+
+    /* -----------------------------------------------------
+       MAIN FEATURE ROW
+       ----------------------------------------------------- */
 
     if (submenu_id < 0)
     {
@@ -96,8 +183,11 @@ static void todo_draw_row(int row, int selected, int screen_row)
         if (feature == NULL)
             return;
 
-        int progress = es_feature_get_progress(feature_id);
-        const char *status = todo_get_feature_status(feature_id);
+        int progress =
+            es_feature_get_progress(feature_id);
+
+        const char *status =
+            todo_get_feature_status(feature_id);
 
         ui_draw_rounded_panel(
             10, y, 300, 26, 5,
@@ -122,7 +212,13 @@ static void todo_draw_row(int row, int selected, int screen_row)
         );
 
         char value[8];
-        snprintf(value, sizeof(value), "%d%%", progress);
+
+        snprintf(
+            value,
+            sizeof(value),
+            "%d%%",
+            progress
+        );
 
         ui_draw_text(
             276, y + 10, 0.30f,
@@ -130,6 +226,11 @@ static void todo_draw_row(int row, int selected, int screen_row)
             value
         );
     }
+
+    /* -----------------------------------------------------
+       SUBMENU ROW
+       ----------------------------------------------------- */
+
     else
     {
         const ES_SubmenuItem *item =
@@ -139,7 +240,10 @@ static void todo_draw_row(int row, int selected, int screen_row)
             return;
 
         int progress =
-            es_submenu_get_progress(feature_id, submenu_id);
+            es_submenu_get_progress(
+                feature_id,
+                submenu_id
+            );
 
         ui_draw_rounded_panel(
             17, y, 293, 26, 5,
@@ -164,7 +268,13 @@ static void todo_draw_row(int row, int selected, int screen_row)
         );
 
         char value[8];
-        snprintf(value, sizeof(value), "%d%%", progress);
+
+        snprintf(
+            value,
+            sizeof(value),
+            "%d%%",
+            progress
+        );
 
         ui_draw_text(
             276, y + 10, 0.30f,
@@ -173,6 +283,10 @@ static void todo_draw_row(int row, int selected, int screen_row)
         );
     }
 }
+
+/* =========================================================
+   TODO SCREEN RENDERING
+   ========================================================= */
 
 static void ui_render_todo(int selected, int scroll)
 {
@@ -188,7 +302,8 @@ static void ui_render_todo(int selected, int scroll)
     if (scroll < 0)
         scroll = 0;
 
-    int max_scroll = TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
+    int max_scroll =
+        TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
 
     if (max_scroll < 0)
         max_scroll = 0;
@@ -200,9 +315,15 @@ static void ui_render_todo(int selected, int scroll)
 
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 
-    /* Top screen */
+    /* =====================================================
+       TOP SCREEN
+       ===================================================== */
 
-    C2D_TargetClear(ui_top_target, UI_BACKGROUND);
+    C2D_TargetClear(
+        ui_top_target,
+        UI_BACKGROUND
+    );
+
     C2D_SceneBegin(ui_top_target);
 
     ui_draw_top_layers();
@@ -269,12 +390,19 @@ static void ui_render_todo(int selected, int scroll)
         "Nintendo 2DS | Developer Build"
     );
 
-    /* Bottom screen */
+    /* =====================================================
+       BOTTOM SCREEN
+       ===================================================== */
 
-    C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
+    C2D_TargetClear(
+        ui_bottom_target,
+        UI_BACKGROUND
+    );
+
     C2D_SceneBegin(ui_bottom_target);
 
-    int total_progress = todo_get_total_progress();
+    int total_progress =
+        todo_get_total_progress();
 
     ui_draw_text(
         13, 5, 0.50f,
@@ -283,6 +411,7 @@ static void ui_render_todo(int selected, int scroll)
     );
 
     char total_text[16];
+
     snprintf(
         total_text,
         sizeof(total_text),
@@ -307,6 +436,8 @@ static void ui_render_todo(int selected, int scroll)
         "CATEGORY / SUBCATEGORY"
     );
 
+    /* Draw visible rows */
+
     for (int i = 0; i < TODO_VISIBLE_ROWS; i++)
     {
         int row = scroll + i;
@@ -314,8 +445,14 @@ static void ui_render_todo(int selected, int scroll)
         if (row >= TODO_ROW_COUNT)
             break;
 
-        todo_draw_row(row, selected, i);
+        todo_draw_row(
+            row,
+            selected,
+            i
+        );
     }
+
+    /* Footer */
 
     ui_draw_rounded_panel(
         12, 207, 296, 2, 1,
