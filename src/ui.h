@@ -27,14 +27,15 @@
 #define UI_GREEN C2D_Color32(75, 215, 145, 255)
 #define UI_ORANGE C2D_Color32(255, 181, 75, 255)
 
-#define UI_VERSION "v0.3.0"
+#define UI_VERSION "v0.4.0"
 
 #define UI_MAIN_VISIBLE_ITEMS 4
 #define UI_MAIN_ROW_HEIGHT 38
 
-#define UI_SUBMENU_CARD_Y 53
-#define UI_SUBMENU_ROW_HEIGHT 51
-#define UI_SUBMENU_CARD_HEIGHT 46
+/* Compact submenu layout: supports up to five entries. */
+#define UI_SUBMENU_CARD_Y 48
+#define UI_SUBMENU_ROW_HEIGHT 33
+#define UI_SUBMENU_CARD_HEIGHT 30
 
 #define UI_CHANGELOG_VISIBLE_LINES 7
 #define UI_CHANGELOG_LINE_LENGTH 46
@@ -51,7 +52,8 @@ static C2D_TextBuf ui_text_buffer = NULL;
 static bool ui_initialized = false;
 static int ui_selected_submenu = 0;
 
-static bool ui_submenu_enabled[FEATURE_COUNT][ES_SUBMENU_ITEM_COUNT] = {0};
+static bool ui_submenu_enabled[FEATURE_COUNT]
+                              [ES_SUBMENU_ITEM_COUNT] = {0};
 
 /* =========================================================
    TEXT
@@ -255,7 +257,10 @@ static inline bool ui_submenu_is_enabled(
     if (!es_feature_is_valid(feature_id))
         return false;
 
-    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_count(feature_id)
+    )
         return false;
 
     return ui_submenu_enabled[feature_id][item_id];
@@ -267,9 +272,6 @@ static inline void ui_submenu_set_enabled(
     bool enabled
 )
 {
-    if (!es_feature_is_valid(feature_id))
-        return;
-
     const ES_SubmenuItem *item =
         es_submenu_get(feature_id, item_id);
 
@@ -296,7 +298,10 @@ static inline void ui_submenu_toggle(
     if (!es_feature_is_valid(feature_id))
         return;
 
-    if (item_id < 0 || item_id >= ES_SUBMENU_ITEM_COUNT)
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_count(feature_id)
+    )
         return;
 
     ui_submenu_set_enabled(
@@ -320,8 +325,8 @@ static inline int ui_submenu_toggle_get_hit(
         if (
             touch_x >= 263 &&
             touch_x <= 304 &&
-            touch_y >= top + 10 &&
-            touch_y <= top + 34
+            touch_y >= top + 5 &&
+            touch_y <= top + 25
         )
             return i;
     }
@@ -512,7 +517,7 @@ static void ui_draw_top(int selected, bool feature_open)
     ui_draw_text(
         32, 220, 0.36f,
         UI_MUTED,
-        "Nintendo 2DS | Developer Build"
+        "Nintendo 3DS | Developer Build"
     );
 }
 
@@ -621,9 +626,15 @@ static void ui_draw_main_menu(
     );
 
     ui_draw_text(
-        16, 225, 0.38f,
+        16, 220, 0.32f,
         UI_MUTED,
-        "Touch / A: Open | B: Back"
+        "A: Open | Y: To-Do"
+    );
+
+    ui_draw_text(
+        16, 231, 0.32f,
+        UI_ACCENT,
+        "SELECT: Changelog"
     );
 }
 
@@ -652,26 +663,26 @@ static void ui_draw_submenu_card(
     ui_draw_rounded_panel(
         12, y,
         296, UI_SUBMENU_CARD_HEIGHT,
-        7,
+        6,
         is_selected ? UI_PANEL_ALT : UI_PANEL
     );
 
     if (is_selected)
     {
         ui_draw_rounded_panel(
-            12, y + 7, 4, 32, 2,
+            12, y + 5, 3, 20, 2,
             UI_ACCENT
         );
     }
 
     ui_draw_text(
-        25, y + 4, 0.43f,
+        22, y + 2, 0.37f,
         is_selected ? UI_ACCENT : UI_TEXT,
         item->name
     );
 
     ui_draw_text(
-        25, y + 24, 0.34f,
+        22, y + 17, 0.28f,
         ui_get_status_color(item->status),
         ui_get_status_text(item->status)
     );
@@ -680,7 +691,7 @@ static void ui_draw_submenu_card(
         es_submenu_get_progress(feature_id, item_id);
 
     ui_draw_progress_bar(
-        132, y + 33, 75, 5,
+        145, y + 21, 65, 4,
         progress
     );
 
@@ -694,7 +705,7 @@ static void ui_draw_submenu_card(
     );
 
     ui_draw_text(
-        211, y + 27, 0.34f,
+        214, y + 14, 0.30f,
         UI_TEXT,
         progress_text
     );
@@ -704,7 +715,7 @@ static void ui_draw_submenu_card(
         strcmp(item->status, "Planned") != 0;
 
     ui_draw_toggle(
-        264, y + 14,
+        264, y + 6,
         ui_submenu_is_enabled(feature_id, item_id),
         available
     );
@@ -725,15 +736,17 @@ static void ui_draw_feature(int selected)
     C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
     C2D_SceneBegin(ui_bottom_target);
 
-    ui_draw_text(16, 7, 0.58f, UI_ACCENT, "FEATURE MENU");
+    ui_draw_text(16, 5, 0.55f, UI_ACCENT, "FEATURE MENU");
 
     ui_draw_text(
-        16, 30, 0.43f,
+        16, 27, 0.38f,
         UI_MUTED,
         feature->name
     );
 
-    for (int i = 0; i < es_submenu_count(selected); i++)
+    int count = es_submenu_count(selected);
+
+    for (int i = 0; i < count; i++)
     {
         ui_draw_submenu_card(
             selected,
@@ -743,12 +756,12 @@ static void ui_draw_feature(int selected)
     }
 
     ui_draw_rounded_panel(
-        12, 210, 296, 2, 1,
+        12, 216, 296, 2, 1,
         UI_BORDER
     );
 
     ui_draw_text(
-        16, 220, 0.36f,
+        16, 225, 0.32f,
         UI_MUTED,
         "Touch / A: Open or Switch | B: Back"
     );
@@ -759,7 +772,7 @@ static void ui_draw_feature(int selected)
    ========================================================= */
 
 /*
- * The data array is stored oldest to newest.
+ * Changelog data is stored oldest to newest.
  * The UI displays newest to oldest.
  */
 
@@ -840,18 +853,13 @@ static void ui_draw_changelog_top(int version_index)
     ui_draw_text(
         32, 220, 0.36f,
         UI_MUTED,
-        "Nintendo 2DS | Development Archive"
+        "Nintendo 3DS | Development Archive"
     );
 }
 
 /* =========================================================
    CHANGELOG: DETAIL LINE RENDERING
    ========================================================= */
-
-/*
- * Draws wrapped text from a source string.
- * Long lines are split into fixed-size display lines.
- */
 
 static int ui_changelog_draw_wrapped(
     const char *source,
@@ -887,11 +895,10 @@ static int ui_changelog_draw_wrapped(
         if (source[source_pos] == '\n')
             source_pos++;
 
-        /*
-         * Empty lines are retained to separate sections.
-         */
-        if (logical_line >= scroll_offset &&
-            drawn_lines < visible_lines)
+        if (
+            logical_line >= scroll_offset &&
+            drawn_lines < visible_lines
+        )
         {
             if (length > 0)
             {
@@ -1001,7 +1008,7 @@ static void ui_draw_changelog(
     );
 
     ui_draw_text(
-        16, 225, 0.34f,
+        16, 225, 0.29f,
         UI_MUTED,
         "Left/Right: Version | Up/Down: Scroll | B: Back"
     );
@@ -1296,11 +1303,16 @@ static inline void ui_render_changelog(
     if (!ui_initialized)
         return;
 
+    int count = es_changelog_count();
+
+    if (count <= 0)
+        return;
+
     if (version_index < 0)
         version_index = 0;
 
-    if (version_index >= es_changelog_count())
-        version_index = es_changelog_count() - 1;
+    if (version_index >= count)
+        version_index = count - 1;
 
     if (detail_scroll < 0)
         detail_scroll = 0;
