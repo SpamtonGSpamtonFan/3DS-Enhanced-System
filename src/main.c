@@ -4,7 +4,7 @@
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.4.0
+ * Version: 0.8.0
  */
 
 #include <3ds.h>
@@ -237,9 +237,14 @@ static int changelog_count_display_lines(const char *text)
 
 static int get_changelog_max_scroll(void)
 {
+    int count = es_changelog_count();
+
+    if (count <= 0)
+        return 0;
+
     const ES_ChangelogEntry *entry =
         es_changelog_get(
-            es_changelog_count() - 1 - changelog_version
+            count - 1 - changelog_version
         );
 
     if (entry == NULL)
