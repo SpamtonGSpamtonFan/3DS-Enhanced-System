@@ -1,0 +1,192 @@
+
+#ifndef THREE_DS_ES_CHANGELOG_H
+#define THREE_DS_ES_CHANGELOG_H
+
+#include <stddef.h>
+
+/*
+ * 3DS Enhanced System (3DS-ES)
+ * Changelog Data
+ *
+ * Contains the seven documented development archives.
+ * Target: Nintendo 3DS family
+ */
+
+#define ES_CHANGELOG_VERSION_COUNT 7
+
+typedef struct
+{
+    const char *version;
+    const char *date;
+    const char *title;
+    const char *summary;
+    const char *details;
+} ES_ChangelogEntry;
+
+static const ES_ChangelogEntry es_changelog[ES_CHANGELOG_VERSION_COUNT] =
+{
+    {
+        "0.1.0",
+        "19 December 2026",
+        "First Homebrew Build",
+        "Initial 3DS-ES application package.",
+        "INITIAL BUILD\n"
+        "- First documented 3DS-ES homebrew archive.\n"
+        "- Included an executable 3DSX application.\n"
+        "- No separate source files or release notes were included.\n"
+        "\n"
+        "TECHNICAL DETAILS\n"
+        "- 3DSX application: 124,692 bytes.\n"
+        "- Further functionality cannot be reliably reconstructed "
+        "from this archive alone."
+    },
+    {
+        "0.2.0",
+        "20 December 2026",
+        "Development Package",
+        "Additional build formats and application metadata.",
+        "BUILD PACKAGE\n"
+        "- Added a CIA application package.\n"
+        "- Included an ELF development file.\n"
+        "- Included SMDH metadata and a BNR banner file.\n"
+        "\n"
+        "TECHNICAL DETAILS\n"
+        "- 3DSX: 124,692 bytes.\n"
+        "- CIA: 211,392 bytes.\n"
+        "- ELF: 839,852 bytes.\n"
+        "- SMDH: 14,016 bytes.\n"
+        "- BNR: 90,584 bytes.\n"
+        "\n"
+        "COMPARISON\n"
+        "- The 3DSX file is byte-identical to version 0.1.0.\n"
+        "- No executable code change could be confirmed."
+    },
+    {
+        "0.3.0",
+        "21 December 2026",
+        "Menu and Feature Foundation",
+        "Main menu, feature sections and pet runtime symbols.",
+        "MENU STRUCTURE\n"
+        "- Main menu and feature menu labels are present.\n"
+        "- Six feature areas are represented:\n"
+        "  HOME Menu, Badge Manager, System Settings,\n"
+        "  Screen Streaming, Discord and System Updates.\n"
+        "- Submenu names and descriptions are included.\n"
+        "\n"
+        "PET CREATOR FOUNDATION\n"
+        "- Pet-related data structures and runtime symbols\n"
+        "  are present in the program.\n"
+        "- Recognizable operations include initialization,\n"
+        "  updating and touch handling.\n"
+        "\n"
+        "IMPORTANT\n"
+        "- The archive does not prove that every planned\n"
+        "  feature was fully implemented.\n"
+        "- The embedded program version reads 0.1.0."
+    },
+    {
+        "0.4.0",
+        "21 December 2026",
+        "Extended Menu Navigation",
+        "Additional submenu navigation functionality.",
+        "NAVIGATION\n"
+        "- A dedicated open_selected_submenu function\n"
+        "  is present in the program.\n"
+        "- Submenu selection is managed in the program structure.\n"
+        "- The existing main menu and feature menu are retained.\n"
+        "\n"
+        "TECHNICAL DETAILS\n"
+        "- 3DSX: 158,388 bytes.\n"
+        "- CIA: 234,944 bytes.\n"
+        "- ELF: 1,367,688 bytes.\n"
+        "\n"
+        "COMPARISON\n"
+        "- The executable is larger than in version 0.3.0.\n"
+        "- Additional navigation symbols are present."
+    },
+    {
+        "0.5.0",
+        "21 December 2026",
+        "Repeated Build Export",
+        "Archive identical to the previous documented build.",
+        "PACKAGE COMPARISON\n"
+        "- The files match those in the version 0.4.0 archive.\n"
+        "- The included build files are byte-identical.\n"
+        "\n"
+        "RESULT\n"
+        "- No new program feature or code change could be confirmed.\n"
+        "- This archive is documented to preserve all seven\n"
+        "  supplied development archive entries.\n"
+        "- It represents a repeated export, not a verified\n"
+        "  functional update."
+    },
+    {
+        "0.6.0",
+        "21 December 2026",
+        "Feature Activation",
+        "Feature enable states and progress information.",
+        "FEATURE MANAGEMENT\n"
+        "- Feature activation functions are present.\n"
+        "- Recognizable functions include:\n"
+        "  toggle_selected_feature,\n"
+        "  ui_feature_set_enabled and ui_feature_is_enabled.\n"
+        "- A feature card drawing function is present.\n"
+        "- Feature progress retrieval is represented.\n"
+        "\n"
+        "USER INTERFACE\n"
+        "- The embedded interface displays version v0.2.0.\n"
+        "- The description 'Features and development progress'\n"
+        "  is present.\n"
+        "\n"
+        "TECHNICAL DETAILS\n"
+        "- 3DSX: 160,916 bytes.\n"
+        "- CIA: 236,480 bytes.\n"
+        "- ELF: 1,396,604 bytes.\n"
+        "\n"
+        "NOTE\n"
+        "- These symbols do not prove that every underlying\n"
+        "  system feature is fully implemented."
+    },
+    {
+        "0.7.0",
+        "21 December 2026",
+        "Submenu Activation and Progress",
+        "Individual submenu states and progress display.",
+        "SUBMENU MANAGEMENT\n"
+        "- Functions for toggling individual submenu entries\n"
+        "  are present.\n"
+        "- Recognizable functions include:\n"
+        "  toggle_selected_submenu,\n"
+        "  ui_submenu_set_enabled and ui_submenu_is_enabled.\n"
+        "- Submenu progress retrieval is represented.\n"
+        "\n"
+        "USER INTERFACE\n"
+        "- A progress bar drawing function is present.\n"
+        "- A dedicated submenu card drawing function is present.\n"
+        "- The embedded interface displays version v0.3.0.\n"
+        "\n"
+        "TECHNICAL DETAILS\n"
+        "- 3DSX: 161,372 bytes.\n"
+        "- CIA: 236,992 bytes.\n"
+        "- ELF: 1,399,072 bytes.\n"
+        "\n"
+        "COMPARISON\n"
+        "- Additional submenu state and progress symbols\n"
+        "  are present compared with version 0.6.0."
+    }
+};
+
+static inline const ES_ChangelogEntry *es_changelog_get(int index)
+{
+    if (index < 0 || index >= ES_CHANGELOG_VERSION_COUNT)
+        return NULL;
+
+    return &es_changelog[index];
+}
+
+static inline int es_changelog_count(void)
+{
+    return ES_CHANGELOG_VERSION_COUNT;
+}
+
+#endif
