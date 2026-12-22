@@ -22,7 +22,7 @@
 #define MAIN_ITEM_HEIGHT 38
 
 #define SUBMENU_ITEM_Y 53
-#define SUBMENU_ITEM_HEIGHT 51
+#define SUBMENU_ITEM_HEIGHT 36
 
 #define CHANGELOG_LINE_LENGTH 46
 #define CHANGELOG_VISIBLE_LINES 7
@@ -163,8 +163,7 @@ static void keep_todo_selection_visible(void)
         todo_scroll = todo_selected;
 
     if (todo_selected >= todo_scroll + TODO_VISIBLE_ROWS)
-        todo_scroll =
-            todo_selected - TODO_VISIBLE_ROWS + 1;
+        todo_scroll = todo_selected - TODO_VISIBLE_ROWS + 1;
 
     int max_scroll = TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
 
@@ -196,11 +195,6 @@ static void move_todo_selection(int direction)
 /* =========================================================
    CHANGELOG NAVIGATION
    ========================================================= */
-
-/*
- * Counts the number of display lines after wrapping
- * the changelog text to the UI line length.
- */
 
 static int changelog_count_display_lines(const char *text)
 {
@@ -273,10 +267,6 @@ static void keep_changelog_scroll_valid(void)
 
 static void open_changelog_screen(void)
 {
-    /*
-     * Version index 0 represents the newest entry.
-     */
-
     changelog_version = 0;
     changelog_scroll = 0;
 
@@ -687,10 +677,6 @@ static void handle_menu_touch(
             {
                 if (current_screen == SCREEN_MAIN_MENU)
                 {
-                    /*
-                     * The bottom area opens DEV TO-DO.
-                     */
-
                     if (y >= 216)
                     {
                         open_todo_screen();
@@ -744,6 +730,7 @@ static void handle_menu_touch(
 
                             int switch_item =
                                 ui_submenu_toggle_get_hit(
+                                    selected_item,
                                     x,
                                     y
                                 );
