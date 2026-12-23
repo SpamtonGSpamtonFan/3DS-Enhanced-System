@@ -10,12 +10,12 @@
  * 3DS Enhanced System (3DS-ES)
  * Pet Creator System
  *
+ * Version: 0.8.3
  * Target: Nintendo 3DS family
  */
 
 #define ES_PET_NAME_LENGTH 32
 #define ES_PET_FORMAT_VERSION 2
-
 #define ES_PET_MAX_IDLE_ANIMATIONS 5
 
 /* Animation types available for each pet. */
@@ -45,11 +45,9 @@ typedef enum
 typedef enum
 {
     ES_PET_TRANSFORM_NONE = 0,
-
     ES_PET_TRANSFORM_ROTATE_90_CW,
     ES_PET_TRANSFORM_ROTATE_90_CCW,
     ES_PET_TRANSFORM_ROTATE_180,
-
     ES_PET_TRANSFORM_FLIP_HORIZONTAL,
     ES_PET_TRANSFORM_FLIP_VERTICAL
 
@@ -119,10 +117,8 @@ typedef struct
     uint16_t width;
     uint16_t height;
 
-    /* Main animation collection. */
     ES_PetAnimation animations[ES_PET_ANIMATION_COUNT];
 
-    /* Up to five custom idle animations. */
     ES_PetAnimation idle_animations[
         ES_PET_MAX_IDLE_ANIMATIONS
     ];
@@ -137,13 +133,11 @@ typedef struct
 
     float walk_speed;
 
-    /* Pet capabilities. */
     bool can_walk;
     bool can_idle;
     bool can_sleep;
     bool can_react_to_touch;
 
-    /* Ceiling attachment information. */
     uint16_t ceiling_attachment_x;
     uint16_t ceiling_attachment_y;
 
@@ -177,12 +171,52 @@ typedef struct
 
     bool animation_finished;
 
-    /* Runtime orientation. */
     bool rotated_180;
     bool flipped_horizontal;
     bool flipped_vertical;
 
 } ES_PetRuntime;
+
+/* =========================================================
+   PET CREATION AND MEMORY MANAGEMENT
+   ========================================================= */
+
+/* Initialize a new pet with default settings. */
+bool ES_Pet_Init(
+    ES_Pet *pet,
+    const char *name,
+    uint16_t width,
+    uint16_t height
+);
+
+/* Release all memory allocated by a pet. */
+void ES_Pet_Free(
+    ES_Pet *pet
+);
+
+/* Add a frame to one of the standard animations. */
+bool ES_Pet_AddAnimationFrame(
+    ES_Pet *pet,
+    ES_PetAnimationType animation,
+    const uint32_t *pixels
+);
+
+/* Create another custom idle animation. */
+bool ES_Pet_AddIdleAnimation(
+    ES_Pet *pet,
+    size_t *idle_index
+);
+
+/* Add a frame to a custom idle animation. */
+bool ES_Pet_AddIdleAnimationFrame(
+    ES_Pet *pet,
+    size_t idle_index,
+    const uint32_t *pixels
+);
+
+/* =========================================================
+   PET RUNTIME
+   ========================================================= */
 
 /* Initialize pet runtime. */
 void ES_PetRuntime_Init(
