@@ -27,7 +27,7 @@
 #define UI_GREEN C2D_Color32(75, 215, 145, 255)
 #define UI_ORANGE C2D_Color32(255, 181, 75, 255)
 
-#define UI_VERSION "v0.8.2"
+#define UI_VERSION "v0.8.3"
 
 #define UI_MAIN_VISIBLE_ITEMS 4
 #define UI_MAIN_ROW_HEIGHT 38
@@ -64,6 +64,9 @@ static bool ui_initialized = false;
 static int ui_selected_submenu = 0;
 
 static bool ui_submenu_enabled[FEATURE_COUNT][ES_SUBMENU_ITEM_COUNT] = {0};
+
+/* Walking type selection */
+static int ui_selected_walking_type = ES_PET_WALK_GROUND;
 
 /* =========================================================
    TEXT
@@ -1257,6 +1260,26 @@ static void ui_draw_pet_settings(int selected)
 }
 
 /* =========================================================
+   PET WALKING TYPE SELECTION
+   ========================================================= */
+
+static inline void ui_set_pet_walking_type(int type)
+{
+    if (
+        type < ES_PET_WALK_GROUND ||
+        type >= ES_PET_WALK_TYPE_COUNT
+    )
+        return;
+
+    ui_selected_walking_type = type;
+}
+
+static inline int ui_get_pet_walking_type(void)
+{
+    return ui_selected_walking_type;
+}
+
+/* =========================================================
    PET WALKING TYPES
    ========================================================= */
 
@@ -1285,9 +1308,21 @@ static void ui_draw_pet_walking_types(int selected)
             name != NULL ? name : "Unknown",
             description
         );
+
+        float toggle_y =
+            UI_NESTED_MENU_Y +
+            (float)i * UI_NESTED_MENU_ROW_HEIGHT +
+            7.0f;
+
+        ui_draw_toggle(
+            264,
+            toggle_y,
+            i == ui_selected_walking_type,
+            true
+        );
     }
 
-    ui_draw_pet_footer("A: Select walking type | B: Back");
+    ui_draw_pet_footer("A: Select type | B: Back");
 }
 
 /* =========================================================
