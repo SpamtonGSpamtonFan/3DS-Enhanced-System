@@ -79,7 +79,7 @@ typedef enum
     ES_PET_WALKING_GROUND = 0,
     ES_PET_WALKING_CEILING,
     ES_PET_WALKING_HANGING,
-    ES_PET_WALKING_TYPE_COUNT
+    ES_PET_CREATOR_WALKING_TYPE_COUNT
 } ES_PetCreatorWalkingType;
 
 /* =========================================================
@@ -391,7 +391,7 @@ static inline int es_pet_creator_settings_count(void)
 
 static inline int es_pet_walking_type_count(void)
 {
-    return ES_PET_WALKING_TYPE_COUNT;
+    return ES_PET_CREATOR_WALKING_TYPE_COUNT;
 }
 
 static inline const char *es_pet_creator_section_get(int index)
@@ -420,7 +420,10 @@ static inline const char *es_pet_creator_setting_get(int index)
 
 static inline const char *es_pet_walking_type_get(int index)
 {
-    if (index < 0 || index >= ES_PET_WALKING_TYPE_COUNT)
+    if (
+        index < 0 ||
+        index >= ES_PET_CREATOR_WALKING_TYPE_COUNT
+    )
         return NULL;
 
     return es_pet_walking_types[index];
