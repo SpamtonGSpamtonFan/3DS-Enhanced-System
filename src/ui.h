@@ -1,4 +1,3 @@
-
 #ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
@@ -38,7 +37,7 @@
 #define UI_SUBMENU_CARD_HEIGHT 33
 
 #define UI_CHANGELOG_VISIBLE_LINES 7
-#define UI_CHANGELOG_LINE_LENGTH 46
+#define UI_CHANGELOG_LINE_LENGTH 42
 #define UI_CHANGELOG_LINE_HEIGHT 16
 
 #define UI_PET_PREVIEW_X 166.0f
@@ -474,7 +473,7 @@ static void ui_draw_top(int selected, bool feature_open)
     ui_draw_rounded_panel(16, 12, 6, 54, 3, UI_ACCENT);
 
     ui_draw_text(32, 19, 0.78f, UI_TEXT, "3DS-ES");
-    ui_draw_text(32, 44, 0.40f, UI_MUTED, "ENHANCED SYSTEM");
+    ui_draw_text(32, 44, 0.43f, UI_MUTED, "ENHANCED SYSTEM");
 
     ui_draw_rounded_panel(322, 20, 52, 26, 6, UI_PANEL_ALT);
     ui_draw_text(328, 26, 0.43f, UI_ACCENT, UI_VERSION);
@@ -490,11 +489,11 @@ static void ui_draw_top(int selected, bool feature_open)
         );
 
         ui_draw_text(32, 140, 0.72f, UI_TEXT, feature->name);
-        ui_draw_text(32, 178, 0.42f, UI_MUTED, feature->description);
+        ui_draw_text(32, 178, 0.46f, UI_MUTED, feature->description);
     }
 
     ui_draw_text(
-        32, 220, 0.36f,
+        32, 220, 0.39f,
         UI_MUTED,
         "Nintendo 2DS | Developer Build"
     );
@@ -528,13 +527,13 @@ static void ui_draw_feature_card(
         ui_draw_rounded_panel(12, y + 5, 4, 24, 2, UI_ACCENT);
 
     ui_draw_text(
-        23, y + 3, 0.42f,
+        23, y + 3, 0.44f,
         is_selected ? UI_ACCENT : UI_TEXT,
         feature->name
     );
 
     ui_draw_text(
-        23, y + 19, 0.31f,
+        23, y + 19, 0.35f,
         ui_get_status_color(feature->status),
         ui_get_status_text(feature->status)
     );
@@ -547,7 +546,7 @@ static void ui_draw_feature_card(
 
     snprintf(progress_text, sizeof(progress_text), "%d%%", progress);
 
-    ui_draw_text(270, y + 17, 0.34f, UI_TEXT, progress_text);
+    ui_draw_text(270, y + 17, 0.36f, UI_TEXT, progress_text);
 }
 
 static void ui_draw_main_menu(
@@ -559,7 +558,7 @@ static void ui_draw_main_menu(
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(16, 8, 0.62f, UI_TEXT, "MAIN MENU");
-    ui_draw_text(16, 34, 0.40f, UI_MUTED, "Features and development progress");
+    ui_draw_text(16, 34, 0.44f, UI_MUTED, "Features and development progress");
 
     for (int row = 0; row < UI_MAIN_VISIBLE_ITEMS; row++)
     {
@@ -572,8 +571,8 @@ static void ui_draw_main_menu(
     }
 
     ui_draw_rounded_panel(12, 216, 296, 2, 1, UI_BORDER);
-    ui_draw_text(16, 220, 0.32f, UI_MUTED, "A: Open | Y: To-Do");
-    ui_draw_text(16, 231, 0.32f, UI_ACCENT, "SELECT: Changelog");
+    ui_draw_text(16, 220, 0.36f, UI_MUTED, "A: Open | Y: To-Do");
+    ui_draw_text(16, 231, 0.36f, UI_ACCENT, "SELECT: Changelog");
 }
 
 /* =========================================================
@@ -609,13 +608,13 @@ static void ui_draw_submenu_card(
         ui_draw_rounded_panel(12, y + 5, 4, 23, 2, UI_ACCENT);
 
     ui_draw_text(
-        25, y + 2, 0.40f,
+        25, y + 2, 0.42f,
         is_selected ? UI_ACCENT : UI_TEXT,
         item->name
     );
 
     ui_draw_text(
-        25, y + 17, 0.29f,
+        25, y + 17, 0.33f,
         ui_get_status_color(item->status),
         ui_get_status_text(item->status)
     );
@@ -629,7 +628,7 @@ static void ui_draw_submenu_card(
 
     snprintf(progress_text, sizeof(progress_text), "%d%%", progress);
 
-    ui_draw_text(211, y + 18, 0.30f, UI_TEXT, progress_text);
+    ui_draw_text(211, y + 18, 0.32f, UI_TEXT, progress_text);
 
     bool available =
         item->status != NULL &&
@@ -658,7 +657,7 @@ static void ui_draw_feature(int selected)
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(16, 7, 0.58f, UI_ACCENT, "FEATURE MENU");
-    ui_draw_text(16, 30, 0.43f, UI_MUTED, feature->name);
+    ui_draw_text(16, 30, 0.45f, UI_MUTED, feature->name);
 
     int count = es_submenu_count(selected);
 
@@ -674,7 +673,7 @@ static void ui_draw_feature(int selected)
     ui_draw_rounded_panel(12, 210, 296, 2, 1, UI_BORDER);
 
     ui_draw_text(
-        16, 220, 0.36f,
+        16, 220, 0.39f,
         UI_MUTED,
         "Touch / A: Open or Switch | B: Back"
     );
@@ -708,7 +707,7 @@ static void ui_draw_changelog_top(int version_index)
     ui_draw_rounded_panel(16, 12, 6, 54, 3, UI_ACCENT);
 
     ui_draw_text(32, 19, 0.78f, UI_TEXT, "3DS-ES");
-    ui_draw_text(32, 44, 0.40f, UI_MUTED, "DEVELOPMENT HISTORY");
+    ui_draw_text(32, 44, 0.43f, UI_MUTED, "DEVELOPMENT HISTORY");
 
     ui_draw_rounded_panel(16, 101, 368, 112, 9, UI_PANEL);
     ui_draw_text(32, 114, 0.45f, UI_ACCENT, "CHANGELOG");
@@ -716,12 +715,12 @@ static void ui_draw_changelog_top(int version_index)
     if (entry != NULL)
     {
         ui_draw_text(32, 140, 0.80f, UI_TEXT, entry->version);
-        ui_draw_text(32, 174, 0.43f, UI_MUTED, entry->title);
-        ui_draw_text(32, 195, 0.38f, UI_MUTED, entry->date);
+        ui_draw_text(32, 174, 0.45f, UI_MUTED, entry->title);
+        ui_draw_text(32, 195, 0.42f, UI_MUTED, entry->date);
     }
 
     ui_draw_text(
-        32, 220, 0.36f,
+        32, 220, 0.39f,
         UI_MUTED,
         "Nintendo 2DS | Development Archive"
     );
@@ -771,7 +770,7 @@ static int ui_changelog_draw_wrapped(
                 ui_draw_text(
                     17,
                     start_y + (float)drawn_lines * UI_CHANGELOG_LINE_HEIGHT,
-                    0.36f,
+                    0.40f,
                     UI_TEXT,
                     line
                 );
@@ -818,12 +817,12 @@ static void ui_draw_changelog(
         entry->date
     );
 
-    ui_draw_text(16, 29, 0.39f, UI_MUTED, version_label);
+    ui_draw_text(16, 29, 0.42f, UI_MUTED, version_label);
 
     ui_draw_rounded_panel(12, 50, 296, 25, 6, UI_PANEL);
-    ui_draw_text(20, 56, 0.38f, UI_ACCENT, entry->title);
+    ui_draw_text(20, 56, 0.41f, UI_ACCENT, entry->title);
 
-    ui_draw_text(16, 82, 0.35f, UI_MUTED, entry->summary);
+    ui_draw_text(16, 82, 0.39f, UI_MUTED, entry->summary);
 
     ui_draw_rounded_panel(12, 101, 296, 2, 1, UI_BORDER);
 
@@ -837,7 +836,7 @@ static void ui_draw_changelog(
     ui_draw_rounded_panel(12, 216, 296, 2, 1, UI_BORDER);
 
     ui_draw_text(
-        16, 225, 0.34f,
+        16, 225, 0.37f,
         UI_MUTED,
         "Left/Right: Version | Up/Down: Scroll | B: Back"
     );
@@ -1015,7 +1014,7 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     C2D_SceneBegin(ui_bottom_target);
 
     ui_draw_text(16, 8, 0.58f, UI_ACCENT, "PET CREATOR");
-    ui_draw_text(16, 34, 0.42f, UI_MUTED, runtime->active_pet->name);
+    ui_draw_text(16, 34, 0.45f, UI_MUTED, runtime->active_pet->name);
 
     ui_draw_rounded_panel(12, 70, 296, 95, 8, UI_PANEL);
     ui_draw_text(24, 82, 0.50f, UI_TEXT, "PET PREVIEW");
@@ -1054,12 +1053,12 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     }
 
     ui_draw_text(24, 112, 0.52f, UI_ACCENT, state_text);
-    ui_draw_text(24, 140, 0.40f, UI_MUTED, "Animation preview");
+    ui_draw_text(24, 140, 0.43f, UI_MUTED, "Animation preview");
 
     if (!ui_draw_pet_frame(runtime))
     {
         ui_draw_text(
-            174, 120, 0.35f,
+            174, 120, 0.38f,
             UI_MUTED,
             "No frame available"
         );
@@ -1070,7 +1069,7 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     if (runtime->state == ES_PET_STATE_SLEEPING)
         ui_draw_text(24, 184, 0.45f, UI_ACCENT, "Z z z");
 
-    ui_draw_text(12, 220, 0.38f, UI_TEXT, "Touch pet: Wake / React");
+    ui_draw_text(12, 220, 0.40f, UI_TEXT, "Touch pet: Wake / React");
 }
 
 /* =========================================================
@@ -1088,7 +1087,7 @@ static void ui_draw_pet_screen_header(
     ui_draw_text(16, 7, 0.58f, UI_ACCENT, title);
 
     if (subtitle != NULL)
-        ui_draw_text(16, 30, 0.39f, UI_MUTED, subtitle);
+        ui_draw_text(16, 30, 0.45f, UI_MUTED, subtitle);
 }
 
 static void ui_draw_pet_menu_item(
@@ -1117,14 +1116,14 @@ static void ui_draw_pet_menu_item(
         );
 
     ui_draw_text(
-        25, y + 2, 0.40f,
+        25, y + 2, 0.42f,
         active ? UI_ACCENT : UI_TEXT,
         name
     );
 
     if (description != NULL)
         ui_draw_text(
-            25, y + 17, 0.28f,
+            25, y + 17, 0.34f,
             UI_MUTED,
             description
         );
@@ -1135,7 +1134,7 @@ static void ui_draw_pet_footer(const char *message)
     ui_draw_rounded_panel(12, 210, 296, 2, 1, UI_BORDER);
 
     ui_draw_text(
-        16, 220, 0.34f,
+        16, 220, 0.38f,
         UI_MUTED,
         message != NULL ? message : "A: Select | B: Back"
     );
@@ -1151,10 +1150,10 @@ static void ui_draw_pet_information(
 
     ui_draw_rounded_panel(12, 57, 296, 112, 8, UI_PANEL);
 
-    ui_draw_text(24, 72, 0.48f, UI_ACCENT, message);
+    ui_draw_text(24, 72, 0.50f, UI_ACCENT, message);
 
     if (detail != NULL)
-        ui_draw_text(24, 104, 0.37f, UI_MUTED, detail);
+        ui_draw_text(24, 104, 0.40f, UI_MUTED, detail);
 
     ui_draw_pet_footer("B: Back");
 }
@@ -1347,25 +1346,25 @@ static void ui_draw_pet_sprite_editor(int selected_animation)
     );
 
     ui_draw_text(
-        105, 110, 0.38f,
+        105, 110, 0.40f,
         UI_MUTED,
         "Editor coming next"
     );
 
     ui_draw_text(
-        16, 177, 0.34f,
+        16, 177, 0.36f,
         UI_TEXT,
         "Planned editing tools:"
     );
 
     ui_draw_text(
-        20, 192, 0.31f,
+        20, 192, 0.34f,
         UI_MUTED,
         "Rotate 90 / 180 degrees"
     );
 
     ui_draw_text(
-        20, 204, 0.31f,
+        20, 204, 0.34f,
         UI_MUTED,
         "Flip horizontal / vertical"
     );
