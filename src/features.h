@@ -21,8 +21,7 @@
 
 #define ES_PET_CREATOR_SECTION_COUNT 3
 #define ES_PET_CREATOR_ANIMATION_COUNT 6
-#define ES_PET_MAX_IDLE_ANIMATIONS 5
-#define ES_PET_WALKING_TYPE_COUNT 3
+#define ES_PET_CREATOR_IDLE_LIMIT 5
 
 /* =========================================================
    MAIN FEATURES
@@ -41,10 +40,7 @@ typedef enum
     FEATURE_COUNT
 } ES_FeatureID;
 
-/*
- * Compatibility alias for existing code that still uses
- * FEATURE_PET_CREATOR.
- */
+/* Compatibility with older code. */
 #define FEATURE_PET_CREATOR FEATURE_PETS
 
 typedef struct
@@ -87,12 +83,10 @@ typedef enum
     ES_PET_CREATOR_ANIM_IDLE
 } ES_PetCreatorAnimationID;
 
-typedef enum
-{
-    ES_PET_WALK_GROUND = 0,
-    ES_PET_WALK_CEILING,
-    ES_PET_WALK_HANGING
-} ES_PetWalkingType;
+/*
+ * Walking types and sprite transformations are defined
+ * in pet.h. They are intentionally not redefined here.
+ */
 
 /* =========================================================
    HOME MENU
@@ -100,21 +94,9 @@ typedef enum
 
 static const ES_SubmenuItem es_home_menu[] =
 {
-    {
-        "Folder Management",
-        "Manage HOME Menu folders.",
-        "Planned", 0, false
-    },
-    {
-        "Icon Limits",
-        "Explore expanded icon limits.",
-        "Planned", 0, false
-    },
-    {
-        "Compatibility",
-        "Check HOME Menu compatibility.",
-        "Planned", 0, false
-    }
+    {"Folder Management", "Manage HOME Menu folders.", "Planned", 0, false},
+    {"Icon Limits", "Explore expanded icon limits.", "Planned", 0, false},
+    {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -123,21 +105,9 @@ static const ES_SubmenuItem es_home_menu[] =
 
 static const ES_SubmenuItem es_badge_manager[] =
 {
-    {
-        "Browse Badges",
-        "Browse installed badge collections.",
-        "Planned", 0, false
-    },
-    {
-        "Collection Storage",
-        "Manage badge collection capacity.",
-        "Planned", 0, false
-    },
-    {
-        "Badge Placement",
-        "Manage badge placement.",
-        "Planned", 0, false
-    }
+    {"Browse Badges", "Browse installed badge collections.", "Planned", 0, false},
+    {"Collection Storage", "Manage badge collection capacity.", "Planned", 0, false},
+    {"Badge Placement", "Manage badge placement.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -146,21 +116,9 @@ static const ES_SubmenuItem es_badge_manager[] =
 
 static const ES_SubmenuItem es_system_settings[] =
 {
-    {
-        "Storage Information",
-        "View storage sizes and information.",
-        "Planned", 0, false
-    },
-    {
-        "Proxy Profiles",
-        "Manage saved proxy profiles.",
-        "Planned", 0, false
-    },
-    {
-        "Network Settings",
-        "View network configuration.",
-        "Planned", 0, false
-    }
+    {"Storage Information", "View storage sizes and information.", "Planned", 0, false},
+    {"Proxy Profiles", "Manage saved proxy profiles.", "Planned", 0, false},
+    {"Network Settings", "View network configuration.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -169,21 +127,9 @@ static const ES_SubmenuItem es_system_settings[] =
 
 static const ES_SubmenuItem es_screen_streaming[] =
 {
-    {
-        "Connection Setup",
-        "Prepare a wireless connection.",
-        "Planned", 0, false
-    },
-    {
-        "QR Code",
-        "Prepare mobile connection pairing.",
-        "Planned", 0, false
-    },
-    {
-        "Receiver Information",
-        "View streaming requirements.",
-        "Planned", 0, false
-    }
+    {"Connection Setup", "Prepare a wireless connection.", "Planned", 0, false},
+    {"QR Code", "Prepare mobile connection pairing.", "Planned", 0, false},
+    {"Receiver Information", "View streaming requirements.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -192,21 +138,9 @@ static const ES_SubmenuItem es_screen_streaming[] =
 
 static const ES_SubmenuItem es_discord[] =
 {
-    {
-        "Link Account",
-        "Prepare secure account linking.",
-        "Planned", 0, false
-    },
-    {
-        "Connection Status",
-        "View account connection status.",
-        "Planned", 0, false
-    },
-    {
-        "Privacy Information",
-        "Learn about secure account access.",
-        "Planned", 0, false
-    }
+    {"Link Account", "Prepare secure account linking.", "Planned", 0, false},
+    {"Connection Status", "View account connection status.", "Planned", 0, false},
+    {"Privacy Information", "Learn about secure account access.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -215,21 +149,9 @@ static const ES_SubmenuItem es_discord[] =
 
 static const ES_SubmenuItem es_system_updates[] =
 {
-    {
-        "Check for Updates",
-        "Check for available releases.",
-        "Planned", 0, false
-    },
-    {
-        "Release Information",
-        "View version and release details.",
-        "Planned", 0, false
-    },
-    {
-        "Update Safety",
-        "View update verification information.",
-        "Planned", 0, false
-    }
+    {"Check for Updates", "Check for available releases.", "Planned", 0, false},
+    {"Release Information", "View version and release details.", "Planned", 0, false},
+    {"Update Safety", "View update verification information.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -353,40 +275,14 @@ static const ES_SubmenuItem es_pet_walking_types[] =
 };
 
 /* =========================================================
-   SPRITE EDITOR: TRANSFORMATION TOOLS
-   ========================================================= */
-
-typedef enum
-{
-    ES_PET_TRANSFORM_NONE = 0,
-    ES_PET_TRANSFORM_ROTATE_90_CW,
-    ES_PET_TRANSFORM_ROTATE_90_CCW,
-    ES_PET_TRANSFORM_ROTATE_180,
-    ES_PET_TRANSFORM_FLIP_HORIZONTAL,
-    ES_PET_TRANSFORM_FLIP_VERTICAL
-} ES_PetSpriteTransform;
-
-/* =========================================================
    PRESENTS
    ========================================================= */
 
 static const ES_SubmenuItem es_presents[] =
 {
-    {
-        "Wrap a Game",
-        "Turn an existing game into a gift presentation.",
-        "Planned", 0, false
-    },
-    {
-        "Gift Clone",
-        "Create a metadata-based gift representation.",
-        "Planned", 0, false
-    },
-    {
-        "Create Indestructible Gift",
-        "Create and manage recursive gift presentations.",
-        "Planned", 0, false
-    }
+    {"Wrap a Game", "Turn an existing game into a gift presentation.", "Planned", 0, false},
+    {"Gift Clone", "Create a metadata-based gift representation.", "Planned", 0, false},
+    {"Create Indestructible Gift", "Create and manage recursive gift presentations.", "Planned", 0, false}
 };
 
 /* =========================================================
@@ -399,65 +295,49 @@ static const ES_Feature es_features[FEATURE_COUNT] =
         FEATURE_HOME_MENU,
         "HOME Menu",
         "Icons, folders and expanded limits.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     },
     {
         FEATURE_BADGE_MANAGER,
         "Badge Manager",
         "Manage badges and larger collections.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     },
     {
         FEATURE_SYSTEM_SETTINGS,
         "System Settings",
         "Storage information and proxy profiles.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     },
     {
         FEATURE_SCREEN_STREAMING,
         "Screen Streaming",
         "Wireless screen streaming to other devices.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     },
     {
         FEATURE_DISCORD,
         "Discord",
         "Secure account connection using OAuth.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     },
     {
         FEATURE_SYSTEM_UPDATES,
         "System Updates",
         "Verified over-the-air updates.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     },
     {
         FEATURE_PETS,
         "Pets",
         "Create, customize and manage pixel pets.",
-        "In Progress",
-        20,
-        false
+        "In Progress", 20, false
     },
     {
         FEATURE_PRESENTS,
         "Presents",
         "Create, wrap and manage digital gifts.",
-        "Planned",
-        0,
-        false
+        "Planned", 0, false
     }
 };
 
@@ -479,14 +359,7 @@ static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 
 static const int es_submenu_counts[FEATURE_COUNT] =
 {
-    3,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    3
+    3, 3, 3, 3, 3, 3, 2, 3
 };
 
 /* =========================================================
@@ -552,7 +425,10 @@ static inline const ES_SubmenuItem *es_pet_creator_setting_get(
 
 static inline int es_pet_walking_type_count(void)
 {
-    return ES_PET_WALKING_TYPE_COUNT;
+    return (int)(
+        sizeof(es_pet_walking_types) /
+        sizeof(es_pet_walking_types[0])
+    );
 }
 
 static inline const ES_SubmenuItem *es_pet_walking_type_get(
@@ -561,7 +437,7 @@ static inline const ES_SubmenuItem *es_pet_walking_type_get(
 {
     if (
         walking_type_id < 0 ||
-        walking_type_id >= ES_PET_WALKING_TYPE_COUNT
+        walking_type_id >= es_pet_walking_type_count()
     )
         return NULL;
 
@@ -662,9 +538,7 @@ static inline int es_feature_get_progress(int feature_id)
         return 0;
 
     for (int i = 0; i < count; i++)
-    {
         total += es_submenu_get_progress(feature_id, i);
-    }
 
     return total / count;
 }
