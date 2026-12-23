@@ -1,3 +1,4 @@
+
 #ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
@@ -47,6 +48,9 @@
 #define UI_PET_PREVIEW_MAX_SOURCE_WIDTH 96
 #define UI_PET_PREVIEW_MAX_SOURCE_HEIGHT 48
 #define UI_PET_PREVIEW_MAX_PIXEL_SIZE 1.5f
+
+#define UI_PET_SCREEN_WIDTH 320.0f
+#define UI_PET_SCREEN_HEIGHT 240.0f
 
 #define UI_NESTED_MENU_Y 53
 #define UI_NESTED_MENU_ROW_HEIGHT 36
@@ -851,20 +855,6 @@ static void ui_draw_changelog(
    PET ANIMATION MENU MAPPING
    ========================================================= */
 
-/*
- * The menu order in features.h differs from the enum order
- * in pet.h. Always translate the menu index before comparing
- * animation types.
- *
- * Menu:
- * 0 = Sleep
- * 1 = Walk
- * 2 = Stand
- * 3 = Idle
- * 4 = Wakeup
- * 5 = Clicked On
- */
-
 static inline ES_PetAnimationType
 ui_pet_animation_type_from_menu_index(int menu_index)
 {
@@ -1047,6 +1037,95 @@ static bool ui_draw_pet_frame(
                 0.0f,
                 pixel_size,
                 pixel_size,
+                color
+            );
+        }
+    }
+
+    return true;
+}
+
+/* =========================================================
+   PET ON MAIN MENU
+   ========================================================= */
+
+static bool ui_draw_pet_on_main_menu(
+    const ES_PetRuntime *runtime
+)
+{
+    const ES_Pet *pet;
+    const ES_PetAnimation *animation;
+    const ES_PetFrame *frame;
+
+    if (runtime == NULL || runtime->active_pet == NULL)
+        return false;
+
+    pet = runtime->active_pet;
+    animation = ui_pet_get_current_animation(runtime);
+
+    if (
+        animation == NULL ||
+        !animation->enabled ||
+        animation->frames == NULL ||
+        animation->frame_count == 0 ||
+        runtime->current_frame >= animation->frame_count ||
+        pet->width == 0 ||
+        pet->height == 0
+    )
+        return false;
+
+    frame = &animation->frames[runtime->current_frame];
+
+    if (frame->pixels == NULL)
+        return false;
+
+    for (unsigned int y = 0; y < pet->height; y++)
+    {
+        for (unsigned int x = 0; x < pet->width; x++)
+        {
+            unsigned int source_x = x;
+            unsigned int source_y = y;
+
+            if (runtime->rotated_180)
+            {
+                source_x = pet->width - 1 - source_x;
+                source_y = pet->height - 1 - source_y;
+            }
+
+            if (runtime->flipped_horizontal)
+                source_x = pet->width - 1 - source_x;
+
+            if (runtime->flipped_vertical)
+                source_y = pet->height - 1 - source_y;
+
+            size_t pixel_index =
+                (size_t)source_y * pet->width + source_x;
+
+            u32 color = frame->pixels[pixel_index];
+
+            if (color == 0)
+                continue;
+
+            float draw_x =
+                runtime->position_x + (float)x;
+
+            float draw_y =
+                runtime->position_y + (float)y;
+
+            if (
+                draw_x < 0.0f ||
+                draw_y < 0.0f ||
+                draw_x >= UI_PET_SCREEN_WIDTH ||
+                draw_y >= UI_PET_SCREEN_HEIGHT
+            )
+                continue;
+
+            C2D_DrawRectSolid(
+                draw_x,
+                draw_y,
+                0.1f,
+                1.0f,
+                1.0f,
                 color
             );
         }
@@ -1562,6 +1641,44 @@ static inline void ui_render(
         ui_draw_feature(selected);
     else
         ui_draw_main_menu(selected, main_scroll);
+
+    C3D_FrameEnd(0);
+}
+
+/* =========================================================
+   NORMAL RENDER WITH PET
+   ========================================================= */
+
+static inline void ui_render_with_pet(
+    int selected,
+    bool feature_open,
+    int main_scroll,
+    ES_PetRuntime *runtime
+)
+{
+    if (!ui_initialized)
+        return;
+
+    if (!es_feature_is_valid(selected))
+        selected = 0;
+
+    C2D_TextBufClear(ui_text_buffer);
+
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(selected, feature_open);
+
+    if (feature_open)
+    {
+        ui_draw_feature(selected);
+    }
+    else
+    {
+        ui_draw_main_menu(selected, main_scroll);
+
+        if (runtime != NULL)
+            ui_draw_pet_on_main_menu(runtime);
+    }
 
     C3D_FrameEnd(0);
 }
