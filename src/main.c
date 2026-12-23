@@ -35,7 +35,6 @@
 #define NESTED_MENU_ITEM_HEIGHT 36
 
 #define PET_SCREEN_WIDTH 320
-#define PET_SCREEN_HEIGHT 240
 #define PET_DEFAULT_WIDTH 32
 #define PET_DEFAULT_HEIGHT 32
 
@@ -147,29 +146,28 @@ static void update_pet_system(void)
         (float)PET_SCREEN_WIDTH
     );
 
-    switch (active_pet.walking_type)
+    /*
+     * The Pet Runtime handles:
+     * - Ground positioning
+     * - Ceiling positioning
+     * - Hanging positioning
+     * - Walking direction
+     * - Sprite rotation
+     */
+
+    /*
+     * Redraw continuously while the pet is visible.
+     * This allows movement and animation frames
+     * to appear on the screen.
+     */
+
+    if (
+        current_screen == SCREEN_MAIN_MENU ||
+        current_screen == SCREEN_PET_PREVIEW
+    )
     {
-        case ES_PET_WALK_GROUND:
-            pet_runtime.position_y =
-                (float)PET_SCREEN_HEIGHT -
-                (float)active_pet.height;
-            break;
-
-        case ES_PET_WALK_CEILING:
-        case ES_PET_WALK_HANGING:
-            pet_runtime.position_y = 0.0f;
-            break;
-
-        default:
-            active_pet.walking_type = ES_PET_WALK_GROUND;
-            pet_runtime.position_y =
-                (float)PET_SCREEN_HEIGHT -
-                (float)active_pet.height;
-            break;
-    }
-
-    if (current_screen == SCREEN_PET_PREVIEW)
         ui_dirty = true;
+    }
 }
 
 static void cleanup_pet_system(void)
@@ -180,6 +178,33 @@ static void cleanup_pet_system(void)
     ES_Pet_Free(&active_pet);
 
     pet_initialized = false;
+}
+
+/* =========================================================
+   PET TOUCH DETECTION
+   ========================================================= */
+
+static bool pet_contains_touch(int x, int y)
+{
+    float left;
+    float top;
+    float right;
+    float bottom;
+
+    if (!pet_initialized)
+        return false;
+
+    left = pet_runtime.position_x;
+    top = pet_runtime.position_y;
+
+    right = left + (float)active_pet.width;
+    bottom = top + (float)active_pet.height;
+
+    return
+        (float)x >= left &&
+        (float)x < right &&
+        (float)y >= top &&
+        (float)y < bottom;
 }
 
 /* =========================================================
@@ -1149,8 +1174,6 @@ static void handle_menu_touch(
             {
                 /*
                  * Pet preview interaction area.
-                 * The pet is currently displayed in
-                 * the preview panel on the bottom screen.
                  */
 
                 if (
@@ -1165,6 +1188,22 @@ static void handle_menu_touch(
 
                     ui_dirty = true;
                 }
+            }
+            else if (
+                current_screen == SCREEN_MAIN_MENU &&
+                pet_contains_touch(x, y)
+            )
+            {
+                /*
+                 * Touching the pet triggers
+                 * its reaction or wakes it up.
+                 */
+
+                ES_PetRuntime_Touch(
+                    &pet_runtime
+                );
+
+                ui_dirty = true;
             }
             else if (x >= 10 && x <= 310)
             {
@@ -1259,10 +1298,11 @@ static void render_current_screen(void)
     switch (current_screen)
     {
         case SCREEN_MAIN_MENU:
-            ui_render(
+            ui_render_with_pet(
                 selected_item,
                 false,
-                main_scroll
+                main_scroll,
+                pet_initialized ? &pet_runtime : NULL
             );
             break;
 
