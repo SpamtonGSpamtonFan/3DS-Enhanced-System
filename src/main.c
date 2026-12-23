@@ -4,18 +4,21 @@
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.8.1
+ * Version: 0.8.2
  */
 
 #include <3ds.h>
 #include <stdbool.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "ui.h"
-#include "pet.h"
 #include "todo.h"
 #include "changelog.h"
+#include "features.h"
+
+/* =========================================================
+   GENERAL SETTINGS
+   ========================================================= */
 
 #define MAIN_VISIBLE_ITEMS 4
 #define MAIN_ITEM_Y 58
@@ -27,14 +30,34 @@
 #define CHANGELOG_LINE_LENGTH 46
 #define CHANGELOG_VISIBLE_LINES 7
 
+#define NESTED_MENU_FIRST_Y 53
+#define NESTED_MENU_ITEM_HEIGHT 36
+
+/* =========================================================
+   APP SCREENS
+   ========================================================= */
+
 typedef enum
 {
     SCREEN_MAIN_MENU = 0,
     SCREEN_FEATURE,
-    SCREEN_PET_PREVIEW,
     SCREEN_TODO,
-    SCREEN_CHANGELOG
+    SCREEN_CHANGELOG,
+
+    SCREEN_PET_CREATOR,
+    SCREEN_PET_ANIMATIONS,
+    SCREEN_PET_SETTINGS,
+    SCREEN_PET_WALKING_TYPES,
+    SCREEN_PET_SLEEP_SETTINGS,
+    SCREEN_PET_SPRITE_EDITOR,
+    SCREEN_PET_LIBRARY,
+    SCREEN_PET_SAVE
+
 } AppScreen;
+
+/* =========================================================
+   GLOBAL STATE
+   ========================================================= */
 
 static AppScreen current_screen = SCREEN_MAIN_MENU;
 
@@ -42,14 +65,19 @@ static int selected_item = 0;
 static int selected_submenu = 0;
 static int main_scroll = 0;
 
+static int nested_selected = 0;
+
 static int todo_selected = 0;
 static int todo_scroll = 0;
 
-/* Changelog navigation */
 static int changelog_version = 0;
 static int changelog_scroll = 0;
 
+static int selected_pet_animation = 0;
+
 static bool ui_dirty = true;
+
+/* Touch state */
 
 static bool touch_active = false;
 static bool touch_moved = false;
@@ -59,44 +87,13 @@ static int touch_start_y = 0;
 static int touch_last_y = 0;
 
 /* =========================================================
-   TEST PET
-   ========================================================= */
-
-static ES_Pet test_pet =
-{
-    .name = "Test Pet",
-    .width = 32,
-    .height = 32,
-
-    .behavior = ES_PET_BEHAVIOR_RANDOM,
-
-    .movement =
-    {
-        .min_walk_seconds = 2,
-        .max_walk_seconds = 5,
-        .min_stand_seconds = 2,
-        .max_stand_seconds = 4,
-        .sleep_after_seconds = 120,
-        .random_idle_enabled = false
-    },
-
-    .walk_speed = 65.0f,
-
-    .can_walk = true,
-    .can_idle = false,
-    .can_sleep = true,
-    .can_react_to_touch = true
-};
-
-static ES_PetRuntime pet_runtime;
-
-/* =========================================================
    MAIN MENU SCROLLING
    ========================================================= */
 
 static int get_max_main_scroll(void)
 {
-    int result = FEATURE_COUNT - MAIN_VISIBLE_ITEMS;
+    int result =
+        FEATURE_COUNT - MAIN_VISIBLE_ITEMS;
 
     return result > 0 ? result : 0;
 }
@@ -106,8 +103,14 @@ static void keep_selection_visible(void)
     if (selected_item < main_scroll)
         main_scroll = selected_item;
 
-    if (selected_item >= main_scroll + MAIN_VISIBLE_ITEMS)
-        main_scroll = selected_item - MAIN_VISIBLE_ITEMS + 1;
+    if (
+        selected_item >=
+        main_scroll + MAIN_VISIBLE_ITEMS
+    )
+    {
+        main_scroll =
+            selected_item - MAIN_VISIBLE_ITEMS + 1;
+    }
 
     if (main_scroll < 0)
         main_scroll = 0;
@@ -132,7 +135,7 @@ static void move_main_selection(int direction)
 }
 
 /* =========================================================
-   SUBMENU NAVIGATION
+   FEATURE MENU NAVIGATION
    ========================================================= */
 
 static void move_submenu_selection(int direction)
@@ -154,6 +157,49 @@ static void move_submenu_selection(int direction)
 }
 
 /* =========================================================
+   NESTED MENU NAVIGATION
+   ========================================================= */
+
+static int get_nested_menu_count(void)
+{
+    switch (current_screen)
+    {
+        case SCREEN_PET_CREATOR:
+            return es_pet_creator_section_count();
+
+        case SCREEN_PET_ANIMATIONS:
+            return es_pet_creator_animation_count();
+
+        case SCREEN_PET_SETTINGS:
+            return es_pet_creator_settings_count();
+
+        case SCREEN_PET_WALKING_TYPES:
+            return es_pet_walking_type_count();
+
+        default:
+            return 0;
+    }
+}
+
+static void move_nested_selection(int direction)
+{
+    int count = get_nested_menu_count();
+
+    if (count <= 0)
+        return;
+
+    nested_selected += direction;
+
+    if (nested_selected < 0)
+        nested_selected = count - 1;
+
+    if (nested_selected >= count)
+        nested_selected = 0;
+
+    ui_dirty = true;
+}
+
+/* =========================================================
    TODO NAVIGATION
    ========================================================= */
 
@@ -162,10 +208,17 @@ static void keep_todo_selection_visible(void)
     if (todo_selected < todo_scroll)
         todo_scroll = todo_selected;
 
-    if (todo_selected >= todo_scroll + TODO_VISIBLE_ROWS)
-        todo_scroll = todo_selected - TODO_VISIBLE_ROWS + 1;
+    if (
+        todo_selected >=
+        todo_scroll + TODO_VISIBLE_ROWS
+    )
+    {
+        todo_scroll =
+            todo_selected - TODO_VISIBLE_ROWS + 1;
+    }
 
-    int max_scroll = TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
+    int max_scroll =
+        TODO_ROW_COUNT - TODO_VISIBLE_ROWS;
 
     if (max_scroll < 0)
         max_scroll = 0;
@@ -196,7 +249,9 @@ static void move_todo_selection(int direction)
    CHANGELOG NAVIGATION
    ========================================================= */
 
-static int changelog_count_display_lines(const char *text)
+static int changelog_count_display_lines(
+    const char *text
+)
 {
     if (text == NULL)
         return 0;
@@ -208,7 +263,10 @@ static int changelog_count_display_lines(const char *text)
     {
         char character = text[i];
 
-        if (character == '\0' || character == '\n')
+        if (
+            character == '\0' ||
+            character == '\n'
+        )
         {
             if (current_length == 0)
             {
@@ -217,7 +275,8 @@ static int changelog_count_display_lines(const char *text)
             else
             {
                 total_lines +=
-                    (current_length + CHANGELOG_LINE_LENGTH - 1) /
+                    (current_length +
+                     CHANGELOG_LINE_LENGTH - 1) /
                     CHANGELOG_LINE_LENGTH;
             }
 
@@ -251,7 +310,9 @@ static int get_changelog_max_scroll(void)
         return 0;
 
     int total_lines =
-        changelog_count_display_lines(entry->details);
+        changelog_count_display_lines(
+            entry->details
+        );
 
     int max_scroll =
         total_lines - CHANGELOG_VISIBLE_LINES;
@@ -264,7 +325,8 @@ static void keep_changelog_scroll_valid(void)
     if (changelog_scroll < 0)
         changelog_scroll = 0;
 
-    int max_scroll = get_changelog_max_scroll();
+    int max_scroll =
+        get_changelog_max_scroll();
 
     if (changelog_scroll > max_scroll)
         changelog_scroll = max_scroll;
@@ -276,13 +338,6 @@ static void open_changelog_screen(void)
     changelog_scroll = 0;
 
     current_screen = SCREEN_CHANGELOG;
-
-    ui_dirty = true;
-}
-
-static void return_from_changelog(void)
-{
-    current_screen = SCREEN_MAIN_MENU;
 
     ui_dirty = true;
 }
@@ -317,7 +372,158 @@ static void move_changelog_scroll(int direction)
 }
 
 /* =========================================================
-   SUBMENU SWITCHES
+   SCREEN NAVIGATION
+   ========================================================= */
+
+static void return_to_main_menu(void)
+{
+    current_screen = SCREEN_MAIN_MENU;
+    selected_submenu = 0;
+    nested_selected = 0;
+
+    ui_dirty = true;
+}
+
+static void open_selected_feature(void)
+{
+    if (es_feature_get(selected_item) == NULL)
+        return;
+
+    selected_submenu = 0;
+
+    current_screen = SCREEN_FEATURE;
+
+    ui_dirty = true;
+}
+
+static void return_to_feature_menu(void)
+{
+    current_screen = SCREEN_FEATURE;
+    nested_selected = 0;
+
+    ui_dirty = true;
+}
+
+/* =========================================================
+   PET NAVIGATION
+   ========================================================= */
+
+static void open_pet_creator(void)
+{
+    nested_selected = 0;
+
+    current_screen = SCREEN_PET_CREATOR;
+
+    ui_dirty = true;
+}
+
+static void open_pet_library(void)
+{
+    nested_selected = 0;
+
+    current_screen = SCREEN_PET_LIBRARY;
+
+    ui_dirty = true;
+}
+
+static void open_selected_pet_section(void)
+{
+    switch (nested_selected)
+    {
+        case ES_PET_CREATOR_ANIMATIONS:
+            nested_selected = 0;
+            current_screen = SCREEN_PET_ANIMATIONS;
+            break;
+
+        case ES_PET_CREATOR_SETTINGS:
+            nested_selected = 0;
+            current_screen = SCREEN_PET_SETTINGS;
+            break;
+
+        case ES_PET_CREATOR_SAVE:
+            current_screen = SCREEN_PET_SAVE;
+            break;
+
+        default:
+            return;
+    }
+
+    ui_dirty = true;
+}
+
+static void open_selected_pet_animation(void)
+{
+    if (
+        nested_selected < 0 ||
+        nested_selected >=
+            es_pet_creator_animation_count()
+    )
+        return;
+
+    selected_pet_animation = nested_selected;
+
+    current_screen = SCREEN_PET_SPRITE_EDITOR;
+
+    ui_dirty = true;
+}
+
+static void open_selected_pet_setting(void)
+{
+    switch (nested_selected)
+    {
+        case 0:
+            current_screen = SCREEN_PET_SLEEP_SETTINGS;
+            break;
+
+        case 1:
+            nested_selected = 0;
+            current_screen = SCREEN_PET_WALKING_TYPES;
+            break;
+
+        default:
+            return;
+    }
+
+    ui_dirty = true;
+}
+
+static void return_from_pet_screen(void)
+{
+    switch (current_screen)
+    {
+        case SCREEN_PET_CREATOR:
+        case SCREEN_PET_LIBRARY:
+            return_to_feature_menu();
+            break;
+
+        case SCREEN_PET_ANIMATIONS:
+        case SCREEN_PET_SETTINGS:
+        case SCREEN_PET_SAVE:
+            current_screen = SCREEN_PET_CREATOR;
+            nested_selected = 0;
+            break;
+
+        case SCREEN_PET_WALKING_TYPES:
+        case SCREEN_PET_SLEEP_SETTINGS:
+            current_screen = SCREEN_PET_SETTINGS;
+            nested_selected = 0;
+            break;
+
+        case SCREEN_PET_SPRITE_EDITOR:
+            current_screen = SCREEN_PET_ANIMATIONS;
+            nested_selected = selected_pet_animation;
+            break;
+
+        default:
+            return_to_feature_menu();
+            break;
+    }
+
+    ui_dirty = true;
+}
+
+/* =========================================================
+   FEATURE SUBMENU SWITCHES
    ========================================================= */
 
 static void toggle_selected_submenu(void)
@@ -325,7 +531,8 @@ static void toggle_selected_submenu(void)
     if (!es_feature_is_valid(selected_item))
         return;
 
-    int count = es_submenu_count(selected_item);
+    int count =
+        es_submenu_count(selected_item);
 
     if (
         selected_submenu < 0 ||
@@ -342,29 +549,32 @@ static void toggle_selected_submenu(void)
 }
 
 /* =========================================================
-   SCREEN NAVIGATION
+   OPEN SELECTED FEATURE SUBMENU
    ========================================================= */
 
-static void open_selected_feature(void)
+static void open_selected_submenu(void)
 {
-    if (es_feature_get(selected_item) == NULL)
+    if (selected_item != FEATURE_PETS)
         return;
 
-    selected_submenu = 0;
+    switch (selected_submenu)
+    {
+        case 0:
+            open_pet_creator();
+            break;
 
-    current_screen = SCREEN_FEATURE;
+        case 1:
+            open_pet_library();
+            break;
 
-    ui_dirty = true;
+        default:
+            break;
+    }
 }
 
-static void return_to_main_menu(void)
-{
-    current_screen = SCREEN_MAIN_MENU;
-
-    selected_submenu = 0;
-
-    ui_dirty = true;
-}
+/* =========================================================
+   TODO SCREEN
+   ========================================================= */
 
 static void open_todo_screen(void)
 {
@@ -378,36 +588,20 @@ static void open_todo_screen(void)
 
 static void return_from_todo(void)
 {
-    current_screen = SCREEN_MAIN_MENU;
-
-    ui_dirty = true;
-}
-
-static void open_pet_preview(void)
-{
-    ES_PetRuntime_Init(
-        &pet_runtime,
-        &test_pet
-    );
-
-    current_screen = SCREEN_PET_PREVIEW;
-
-    ui_dirty = true;
-}
-
-static void open_selected_submenu(void)
-{
-    if (
-        selected_item == FEATURE_PET_CREATOR &&
-        selected_submenu == 0
-    )
-    {
-        open_pet_preview();
-    }
+    return_to_main_menu();
 }
 
 /* =========================================================
-   MAIN MENU BUTTON INPUT
+   CHANGELOG SCREEN
+   ========================================================= */
+
+static void return_from_changelog(void)
+{
+    return_to_main_menu();
+}
+
+/* =========================================================
+   MAIN MENU INPUT
    ========================================================= */
 
 static void handle_main_menu_input(u32 keys)
@@ -447,7 +641,7 @@ static void handle_main_menu_input(u32 keys)
 }
 
 /* =========================================================
-   FEATURE MENU BUTTON INPUT
+   FEATURE MENU INPUT
    ========================================================= */
 
 static void handle_feature_input(u32 keys)
@@ -469,7 +663,106 @@ static void handle_feature_input(u32 keys)
 }
 
 /* =========================================================
-   TODO SCREEN BUTTON INPUT
+   PET MENU INPUT
+   ========================================================= */
+
+static void handle_pet_creator_input(u32 keys)
+{
+    if (keys & KEY_UP)
+        move_nested_selection(-1);
+
+    if (keys & KEY_DOWN)
+        move_nested_selection(1);
+
+    if (keys & KEY_A)
+        open_selected_pet_section();
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_animations_input(u32 keys)
+{
+    if (keys & KEY_UP)
+        move_nested_selection(-1);
+
+    if (keys & KEY_DOWN)
+        move_nested_selection(1);
+
+    if (keys & KEY_A)
+        open_selected_pet_animation();
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_settings_input(u32 keys)
+{
+    if (keys & KEY_UP)
+        move_nested_selection(-1);
+
+    if (keys & KEY_DOWN)
+        move_nested_selection(1);
+
+    if (keys & KEY_A)
+        open_selected_pet_setting();
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_walking_types_input(u32 keys)
+{
+    if (keys & KEY_UP)
+        move_nested_selection(-1);
+
+    if (keys & KEY_DOWN)
+        move_nested_selection(1);
+
+    /*
+     * Walking type selection will be connected
+     * to the active pet settings in a later step.
+     */
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_library_input(u32 keys)
+{
+    /*
+     * Pet selection and deletion will be implemented
+     * after the pet storage system is available.
+     */
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_save_input(u32 keys)
+{
+    /*
+     * Saving will be implemented together with
+     * persistent pet storage.
+     */
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_editor_input(u32 keys)
+{
+    /*
+     * Sprite editing and transformation tools
+     * will be connected in a later implementation step.
+     */
+
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+/* =========================================================
+   TODO INPUT
    ========================================================= */
 
 static void handle_todo_input(u32 keys)
@@ -488,6 +781,7 @@ static void handle_todo_input(u32 keys)
             todo_selected = 0;
 
         keep_todo_selection_visible();
+
         ui_dirty = true;
     }
 
@@ -499,6 +793,7 @@ static void handle_todo_input(u32 keys)
             todo_selected = TODO_ROW_COUNT - 1;
 
         keep_todo_selection_visible();
+
         ui_dirty = true;
     }
 
@@ -507,7 +802,7 @@ static void handle_todo_input(u32 keys)
 }
 
 /* =========================================================
-   CHANGELOG BUTTON INPUT
+   CHANGELOG INPUT
    ========================================================= */
 
 static void handle_changelog_input(u32 keys)
@@ -529,38 +824,61 @@ static void handle_changelog_input(u32 keys)
 }
 
 /* =========================================================
-   PET PREVIEW BUTTON INPUT
+   SCREEN INPUT DISPATCH
    ========================================================= */
 
-static void handle_pet_preview_input(u32 keys)
+static void handle_screen_input(u32 keys)
 {
-    if (keys & KEY_B)
+    switch (current_screen)
     {
-        current_screen = SCREEN_FEATURE;
+        case SCREEN_MAIN_MENU:
+            handle_main_menu_input(keys);
+            break;
 
-        ui_dirty = true;
+        case SCREEN_FEATURE:
+            handle_feature_input(keys);
+            break;
 
-        return;
-    }
+        case SCREEN_TODO:
+            handle_todo_input(keys);
+            break;
 
-    if (keys & KEY_TOUCH)
-    {
-        touchPosition touch;
+        case SCREEN_CHANGELOG:
+            handle_changelog_input(keys);
+            break;
 
-        hidTouchRead(&touch);
+        case SCREEN_PET_CREATOR:
+            handle_pet_creator_input(keys);
+            break;
 
-        float pet_x = pet_runtime.position_x;
-        float pet_y = 190.0f;
+        case SCREEN_PET_ANIMATIONS:
+            handle_pet_animations_input(keys);
+            break;
 
-        if (
-            touch.px >= pet_x &&
-            touch.px <= pet_x + 32.0f &&
-            touch.py >= pet_y &&
-            touch.py <= pet_y + 32.0f
-        )
-        {
-            ES_PetRuntime_Touch(&pet_runtime);
-        }
+        case SCREEN_PET_SETTINGS:
+            handle_pet_settings_input(keys);
+            break;
+
+        case SCREEN_PET_WALKING_TYPES:
+            handle_pet_walking_types_input(keys);
+            break;
+
+        case SCREEN_PET_LIBRARY:
+            handle_pet_library_input(keys);
+            break;
+
+        case SCREEN_PET_SAVE:
+            handle_pet_save_input(keys);
+            break;
+
+        case SCREEN_PET_SPRITE_EDITOR:
+        case SCREEN_PET_SLEEP_SETTINGS:
+            handle_pet_editor_input(keys);
+            break;
+
+        default:
+            return_to_main_menu();
+            break;
     }
 }
 
@@ -722,10 +1040,7 @@ static void handle_menu_touch(
                         int count =
                             es_submenu_count(selected_item);
 
-                        if (
-                            row >= 0 &&
-                            row < count
-                        )
+                        if (row >= 0 && row < count)
                         {
                             selected_submenu = row;
 
@@ -742,8 +1057,7 @@ static void handle_menu_touch(
 
                             if (switch_item >= 0)
                             {
-                                selected_submenu =
-                                    switch_item;
+                                selected_submenu = switch_item;
 
                                 ui_set_submenu_selection(
                                     selected_submenu
@@ -753,32 +1067,7 @@ static void handle_menu_touch(
                             }
                             else
                             {
-                                ui_dirty = true;
                                 open_selected_submenu();
-                            }
-                        }
-                    }
-                }
-                else if (current_screen == SCREEN_TODO)
-                {
-                    if (y >= TODO_FIRST_ROW_Y)
-                    {
-                        int row =
-                            (y - TODO_FIRST_ROW_Y) /
-                            TODO_ROW_HEIGHT;
-
-                        if (
-                            row >= 0 &&
-                            row < TODO_VISIBLE_ROWS
-                        )
-                        {
-                            todo_selected =
-                                todo_scroll + row;
-
-                            if (todo_selected < TODO_ROW_COUNT)
-                            {
-                                keep_todo_selection_visible();
-                                ui_dirty = true;
                             }
                         }
                     }
@@ -788,6 +1077,98 @@ static void handle_menu_touch(
 
         touch_active = false;
         touch_moved = false;
+    }
+}
+
+/* =========================================================
+   SCREEN RENDERING
+   ========================================================= */
+
+static void render_current_screen(void)
+{
+    switch (current_screen)
+    {
+        case SCREEN_MAIN_MENU:
+            ui_render(
+                selected_item,
+                false,
+                main_scroll
+            );
+            break;
+
+        case SCREEN_FEATURE:
+            ui_render(
+                selected_item,
+                true,
+                main_scroll
+            );
+            break;
+
+        case SCREEN_TODO:
+            ui_render_todo(
+                todo_selected,
+                todo_scroll
+            );
+            break;
+
+        case SCREEN_CHANGELOG:
+            ui_render_changelog(
+                changelog_version,
+                changelog_scroll
+            );
+            break;
+
+        case SCREEN_PET_CREATOR:
+            ui_render_pet_creator(
+                nested_selected
+            );
+            break;
+
+        case SCREEN_PET_ANIMATIONS:
+            ui_render_pet_animations(
+                nested_selected
+            );
+            break;
+
+        case SCREEN_PET_SETTINGS:
+            ui_render_pet_settings(
+                nested_selected
+            );
+            break;
+
+        case SCREEN_PET_WALKING_TYPES:
+            ui_render_pet_walking_types(
+                nested_selected
+            );
+            break;
+
+        case SCREEN_PET_LIBRARY:
+            ui_render_pet_library(
+                nested_selected
+            );
+            break;
+
+        case SCREEN_PET_SAVE:
+            ui_render_pet_save();
+            break;
+
+        case SCREEN_PET_SPRITE_EDITOR:
+            ui_render_pet_sprite_editor(
+                selected_pet_animation
+            );
+            break;
+
+        case SCREEN_PET_SLEEP_SETTINGS:
+            ui_render_pet_sleep_settings();
+            break;
+
+        default:
+            ui_render(
+                selected_item,
+                false,
+                main_scroll
+            );
+            break;
     }
 }
 
@@ -804,20 +1185,11 @@ int main(int argc, char *argv[])
 
     gfxSet3D(false);
 
-    srand((unsigned int)osGetTime());
-
     if (!ui_init())
     {
         gfxExit();
         return 1;
     }
-
-    ES_PetRuntime_Init(
-        &pet_runtime,
-        &test_pet
-    );
-
-    u64 previous_time = osGetTime();
 
     while (aptMainLoop())
     {
@@ -830,102 +1202,21 @@ int main(int argc, char *argv[])
         if (keys_down & KEY_START)
             break;
 
-        switch (current_screen)
-        {
-            case SCREEN_MAIN_MENU:
-                handle_main_menu_input(keys_down);
-                break;
+        handle_screen_input(keys_down);
 
-            case SCREEN_FEATURE:
-                handle_feature_input(keys_down);
-                break;
-
-            case SCREEN_PET_PREVIEW:
-                handle_pet_preview_input(keys_down);
-                break;
-
-            case SCREEN_TODO:
-                handle_todo_input(keys_down);
-                break;
-
-            case SCREEN_CHANGELOG:
-                handle_changelog_input(keys_down);
-                break;
-
-            default:
-                return_to_main_menu();
-                break;
-        }
-
-        if (current_screen != SCREEN_PET_PREVIEW)
-        {
-            handle_menu_touch(
-                keys_down,
-                keys_held,
-                keys_up
-            );
-        }
+        handle_menu_touch(
+            keys_down,
+            keys_held,
+            keys_up
+        );
 
         ui_set_submenu_selection(
             selected_submenu
         );
 
-        if (current_screen == SCREEN_PET_PREVIEW)
+        if (ui_dirty)
         {
-            u64 current_time = osGetTime();
-
-            float delta_seconds =
-                (float)(current_time - previous_time) /
-                1000.0f;
-
-            if (delta_seconds > 0.1f)
-                delta_seconds = 0.1f;
-
-            previous_time = current_time;
-
-            ES_PetRuntime_Update(
-                &pet_runtime,
-                delta_seconds,
-                288.0f
-            );
-
-            ui_render_pet_preview(
-                selected_item,
-                &pet_runtime
-            );
-        }
-        else if (current_screen == SCREEN_TODO)
-        {
-            if (ui_dirty)
-            {
-                ui_render_todo(
-                    todo_selected,
-                    todo_scroll
-                );
-
-                ui_dirty = false;
-            }
-        }
-        else if (current_screen == SCREEN_CHANGELOG)
-        {
-            if (ui_dirty)
-            {
-                ui_render_changelog(
-                    changelog_version,
-                    changelog_scroll
-                );
-
-                ui_dirty = false;
-            }
-        }
-        else if (ui_dirty)
-        {
-            ui_render(
-                selected_item,
-                current_screen == SCREEN_FEATURE,
-                main_scroll
-            );
-
+            render_current_screen();
             ui_dirty = false;
         }
 
