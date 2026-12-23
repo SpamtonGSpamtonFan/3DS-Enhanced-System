@@ -10,7 +10,7 @@ on:
       - 'src/**'
       - 'Makefile'
       - '.github/workflows/build.yml'
-      - '3DS-ES-icon-placeholder.png'
+      - 'icon.png'
       - 'cia/**'
 
 permissions:
@@ -42,6 +42,7 @@ jobs:
           test -f src/main.c
           test -f src/ui.h
           test -f src/features.h
+          test -s icon.png
 
           echo "All required source files exist."
 
@@ -179,13 +180,13 @@ jobs:
 
       - name: Create application SMDH
         run: |
-          test -s 3DS-ES-icon-placeholder.png
+          test -s icon.png
 
           .tools/bin/bannertool makesmdh \
             -s "3DS-ES" \
             -l "3DS Enhanced System" \
             -p "3DS-ES Project" \
-            -i 3DS-ES-icon-placeholder.png \
+            -i icon.png \
             -r regionfree \
             -f visible \
             -o 3DS-ES.smdh
