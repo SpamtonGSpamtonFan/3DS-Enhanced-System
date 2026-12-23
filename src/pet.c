@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 /*
  * 3DS Enhanced System (3DS-ES)
@@ -172,15 +173,9 @@ static void update_walking_orientation(
 
     runtime->flipped_horizontal = !runtime->moving_right;
 
-    if (runtime->active_pet->walking_type ==
-        ES_PET_WALK_HANGING)
-    {
-        runtime->rotated_180 = true;
-    }
-    else
-    {
-        runtime->rotated_180 = false;
-    }
+    runtime->rotated_180 =
+        runtime->active_pet->walking_type ==
+        ES_PET_WALK_HANGING;
 }
 
 static void update_attachment_position(
@@ -206,23 +201,19 @@ static void update_attachment_position(
     switch (pet->walking_type)
     {
         case ES_PET_WALK_GROUND:
-            runtime->position_y = 0.0f;
             runtime->rotated_180 = false;
             break;
 
         case ES_PET_WALK_CEILING:
-            runtime->position_y = 0.0f;
             runtime->rotated_180 = false;
             break;
 
         case ES_PET_WALK_HANGING:
-            runtime->position_y = 0.0f;
             runtime->rotated_180 = true;
             break;
 
         default:
             pet->walking_type = ES_PET_WALK_GROUND;
-            runtime->position_y = 0.0f;
             runtime->rotated_180 = false;
             break;
     }
@@ -288,6 +279,10 @@ static void start_idle(
 {
     ES_Pet *pet;
     size_t idle_count;
+    size_t selected = 0;
+    size_t start_index;
+    size_t attempts;
+    bool found = false;
 
     if (runtime == NULL || runtime->active_pet == NULL)
         return;
@@ -307,28 +302,24 @@ static void start_idle(
         return;
     }
 
+    start_index = (size_t)(rand() % idle_count);
+
+    for (attempts = 0; attempts < idle_count; attempts++)
     {
-        size_t attempts;
-        size_t selected = 0;
-        bool found = false;
+        selected = (start_index + attempts) % idle_count;
 
-        for (attempts = 0; attempts < idle_count; attempts++)
+        if (animation_is_usable(
+            &pet->idle_animations[selected]))
         {
-            selected = (size_t)(rand() % idle_count);
-
-            if (animation_is_usable(
-                &pet->idle_animations[selected]))
-            {
-                found = true;
-                break;
-            }
+            found = true;
+            break;
         }
+    }
 
-        if (!found)
-        {
-            start_standing(runtime);
-            return;
-        }
+    if (!found)
+    {
+        start_standing(runtime);
+        return;
     }
 
     runtime->selected_idle_animation = selected;
@@ -421,8 +412,8 @@ void ES_PetRuntime_Init(
     runtime->flipped_horizontal = false;
     runtime->flipped_vertical = false;
 
-    if (pet->walking_type < ES_PET_WALK_GROUND ||
-        pet->walking_type > ES_PET_WALK_HANGING)
+    if ((int)pet->walking_type < (int)ES_PET_WALK_GROUND ||
+        (int)pet->walking_type > (int)ES_PET_WALK_HANGING)
     {
         pet->walking_type = ES_PET_WALK_GROUND;
     }
