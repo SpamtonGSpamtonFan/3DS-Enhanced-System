@@ -65,7 +65,6 @@ static int ui_selected_submenu = 0;
 
 static bool ui_submenu_enabled[FEATURE_COUNT][ES_SUBMENU_ITEM_COUNT] = {0};
 
-/* Walking type selection */
 static int ui_selected_walking_type = ES_PET_WALK_GROUND;
 
 /* =========================================================
@@ -83,10 +82,6 @@ static void ui_draw_text(
     if (message == NULL || ui_text_buffer == NULL)
         return;
 
-    /*
-     * Improve readability of small UI text.
-     * Larger headings and titles remain unchanged.
-     */
     if (scale <= 0.40f)
         scale *= 1.10f;
 
@@ -853,6 +848,52 @@ static void ui_draw_changelog(
 }
 
 /* =========================================================
+   PET ANIMATION MENU MAPPING
+   ========================================================= */
+
+/*
+ * The menu order in features.h differs from the enum order
+ * in pet.h. Always translate the menu index before comparing
+ * animation types.
+ *
+ * Menu:
+ * 0 = Sleep
+ * 1 = Walk
+ * 2 = Stand
+ * 3 = Idle
+ * 4 = Wakeup
+ * 5 = Clicked On
+ */
+
+static inline ES_PetAnimationType
+ui_pet_animation_type_from_menu_index(int menu_index)
+{
+    switch (menu_index)
+    {
+        case 0:
+            return ES_PET_ANIM_SLEEP;
+
+        case 1:
+            return ES_PET_ANIM_WALK;
+
+        case 2:
+            return ES_PET_ANIM_STAND;
+
+        case 3:
+            return ES_PET_ANIM_IDLE;
+
+        case 4:
+            return ES_PET_ANIM_WAKEUP;
+
+        case 5:
+            return ES_PET_ANIM_CLICK;
+
+        default:
+            return ES_PET_ANIMATION_COUNT;
+    }
+}
+
+/* =========================================================
    PET ANIMATION LOOKUP
    ========================================================= */
 
@@ -882,7 +923,10 @@ static const ES_PetAnimation *ui_pet_get_current_animation(
         ];
     }
 
-    if (runtime->current_animation >= ES_PET_ANIMATION_COUNT)
+    if (
+        (int)runtime->current_animation < 0 ||
+        runtime->current_animation >= ES_PET_ANIMATION_COUNT
+    )
         return NULL;
 
     return &pet->animations[
@@ -1219,7 +1263,10 @@ static void ui_draw_pet_animations(int selected)
 
         const char *description = "";
 
-        if (i == ES_PET_ANIM_IDLE)
+        ES_PetAnimationType animation_type =
+            ui_pet_animation_type_from_menu_index(i);
+
+        if (animation_type == ES_PET_ANIM_IDLE)
             description = "Up to 5 different idle animations";
         else
             description = "Open sprite editor";
