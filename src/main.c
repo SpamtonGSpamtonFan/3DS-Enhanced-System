@@ -1,4 +1,3 @@
-
 /*
  * 3DS Enhanced System (3DS-ES)
  * Main Application
@@ -22,6 +21,7 @@
 /* =========================================================
    GENERAL SETTINGS
    ========================================================= */
+
 #define MAIN_VISIBLE_ITEMS 4
 #define MAIN_ITEM_Y 58
 #define MAIN_ITEM_HEIGHT 38
@@ -86,6 +86,7 @@ static bool ui_dirty = true;
 /* =========================================================
    PET SYSTEM
    ========================================================= */
+
 static ES_Pet active_pet;
 static ES_PetRuntime pet_runtime;
 
@@ -118,20 +119,11 @@ static bool initialize_pet_system(void)
         return false;
     }
 
-    /*
-     * Create the default turquoise plus mascot
-     * and load all of its animation frames.
-     */
     if (!ES_PetSprite_Create(&active_pet))
     {
         ES_Pet_Free(&active_pet);
         return false;
     }
-
-    /*
-     * Initialize the runtime only after
-     * the animation frames are available.
-     */
 
     ES_PetRuntime_Init(
         &pet_runtime,
@@ -158,20 +150,6 @@ static void update_pet_system(void)
         (float)PET_SCREEN_WIDTH
     );
 
-    /*
-     * The Pet Runtime handles:
-     * - Ground positioning
-     * - Ceiling positioning
-     * - Hanging positioning
-     * - Walking direction
-     * - Sprite rotation
-     */
-
-    /*
-     * Redraw continuously while the pet is visible.
-     * This allows movement and animation frames
-     * to appear on the screen.
-     */
     if (
         current_screen == SCREEN_MAIN_MENU ||
         current_screen == SCREEN_PET_PREVIEW
@@ -194,6 +172,7 @@ static void cleanup_pet_system(void)
 /* =========================================================
    PET TOUCH DETECTION
    ========================================================= */
+
 static bool pet_contains_touch(int x, int y)
 {
     float left;
@@ -678,13 +657,6 @@ static void return_from_pet_screen(void)
    FEATURE SUBMENU SWITCHES
    ========================================================= */
 
-/*
- * Determines whether a submenu entry is a switch.
- *
- * Pet Creator and Pet Library are navigation entries.
- * Game Forwarders are also navigation entries.
- * Planned features cannot be switched on yet.
- */
 static bool submenu_item_has_switch(
     int feature_id,
     int item_id
@@ -842,15 +814,25 @@ static void handle_feature_input(u32 keys)
     if (keys & KEY_X)
         toggle_selected_submenu();
 
+    /*
+     * A opens navigation entries.
+     * A toggles available switches.
+     * Planned entries cannot be toggled.
+     */
     if (keys & KEY_A)
     {
-        if (selected_item == FEATURE_PETS)
+        if (
+            submenu_item_has_switch(
+                selected_item,
+                selected_submenu
+            )
+        )
         {
-            open_selected_submenu();
+            toggle_selected_submenu();
         }
         else
         {
-            toggle_selected_submenu();
+            open_selected_submenu();
         }
     }
 
@@ -947,33 +929,18 @@ static void handle_pet_walking_types_input(u32 keys)
 
 static void handle_pet_library_input(u32 keys)
 {
-    /*
-     * Pet selection and deletion will be implemented
-     * together with persistent pet storage.
-     */
-
     if (keys & KEY_B)
         return_from_pet_screen();
 }
 
 static void handle_pet_save_input(u32 keys)
 {
-    /*
-     * Saving will be implemented together with
-     * persistent pet storage.
-     */
-
     if (keys & KEY_B)
         return_from_pet_screen();
 }
 
 static void handle_pet_editor_input(u32 keys)
 {
-    /*
-     * Sprite editing and transformation tools
-     * will be connected in a later implementation step.
-     */
-
     if (keys & KEY_B)
         return_from_pet_screen();
 }
@@ -1225,10 +1192,6 @@ static void handle_menu_touch(
 
             if (current_screen == SCREEN_PET_PREVIEW)
             {
-                /*
-                 * Pet preview interaction area.
-                 */
-
                 if (
                     pet_initialized &&
                     x >= 160 && x <= 305 &&
@@ -1247,11 +1210,6 @@ static void handle_menu_touch(
                 pet_contains_touch(x, y)
             )
             {
-                /*
-                 * Touching the pet triggers
-                 * its reaction or wakes it up.
-                 */
-
                 ES_PetRuntime_Touch(
                     &pet_runtime
                 );
