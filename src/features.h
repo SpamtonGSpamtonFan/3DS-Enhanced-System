@@ -1,4 +1,3 @@
-
 #ifndef THREE_DS_ES_FEATURES_H
 #define THREE_DS_ES_FEATURES_H
 
@@ -10,22 +9,10 @@
  * Feature Management
  *
  * Target: Nintendo 3DS Family
- * Version: 0.8.2
+ * Version: 0.8.1
  */
 
-/* =========================================================
-   GENERAL MENU LIMITS
-   ========================================================= */
-
 #define ES_SUBMENU_ITEM_COUNT 4
-
-#define ES_PET_CREATOR_SECTION_COUNT 3
-#define ES_PET_CREATOR_ANIMATION_COUNT 6
-#define ES_PET_CREATOR_IDLE_LIMIT 5
-
-/* =========================================================
-   MAIN FEATURES
-   ========================================================= */
 
 typedef enum
 {
@@ -39,9 +26,6 @@ typedef enum
     FEATURE_PRESENTS,
     FEATURE_COUNT
 } ES_FeatureID;
-
-/* Compatibility with older code. */
-#define FEATURE_PET_CREATOR FEATURE_PETS
 
 typedef struct
 {
@@ -62,35 +46,7 @@ typedef struct
     bool enabled_by_default;
 } ES_SubmenuItem;
 
-/* =========================================================
-   PET CREATOR STRUCTURE
-   ========================================================= */
-
-typedef enum
-{
-    ES_PET_CREATOR_ANIMATIONS = 0,
-    ES_PET_CREATOR_SETTINGS,
-    ES_PET_CREATOR_SAVE
-} ES_PetCreatorSectionID;
-
-typedef enum
-{
-    ES_PET_CREATOR_ANIM_SLEEP = 0,
-    ES_PET_CREATOR_ANIM_WALK,
-    ES_PET_CREATOR_ANIM_STAND,
-    ES_PET_CREATOR_ANIM_CLICKED,
-    ES_PET_CREATOR_ANIM_WAKEUP,
-    ES_PET_CREATOR_ANIM_IDLE
-} ES_PetCreatorAnimationID;
-
-/*
- * Walking types and sprite transformations are defined
- * in pet.h. They are intentionally not redefined here.
- */
-
-/* =========================================================
-   HOME MENU
-   ========================================================= */
+/* HOME Menu */
 
 static const ES_SubmenuItem es_home_menu[] =
 {
@@ -99,9 +55,7 @@ static const ES_SubmenuItem es_home_menu[] =
     {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false}
 };
 
-/* =========================================================
-   BADGE MANAGER
-   ========================================================= */
+/* Badge Manager */
 
 static const ES_SubmenuItem es_badge_manager[] =
 {
@@ -110,9 +64,7 @@ static const ES_SubmenuItem es_badge_manager[] =
     {"Badge Placement", "Manage badge placement.", "Planned", 0, false}
 };
 
-/* =========================================================
-   SYSTEM SETTINGS
-   ========================================================= */
+/* System Settings */
 
 static const ES_SubmenuItem es_system_settings[] =
 {
@@ -121,9 +73,7 @@ static const ES_SubmenuItem es_system_settings[] =
     {"Network Settings", "View network configuration.", "Planned", 0, false}
 };
 
-/* =========================================================
-   SCREEN STREAMING
-   ========================================================= */
+/* Screen Streaming */
 
 static const ES_SubmenuItem es_screen_streaming[] =
 {
@@ -132,9 +82,7 @@ static const ES_SubmenuItem es_screen_streaming[] =
     {"Receiver Information", "View streaming requirements.", "Planned", 0, false}
 };
 
-/* =========================================================
-   DISCORD
-   ========================================================= */
+/* Discord */
 
 static const ES_SubmenuItem es_discord[] =
 {
@@ -143,9 +91,7 @@ static const ES_SubmenuItem es_discord[] =
     {"Privacy Information", "Learn about secure account access.", "Planned", 0, false}
 };
 
-/* =========================================================
-   SYSTEM UPDATES
-   ========================================================= */
+/* System Updates */
 
 static const ES_SubmenuItem es_system_updates[] =
 {
@@ -154,129 +100,27 @@ static const ES_SubmenuItem es_system_updates[] =
     {"Update Safety", "View update verification information.", "Planned", 0, false}
 };
 
-/* =========================================================
-   PETS: MAIN MENU
-   ========================================================= */
+/* Pets */
 
 static const ES_SubmenuItem es_pets[] =
 {
     {
         "Pet Creator",
         "Create pets, edit sprites and configure animations.",
-        "In Development", 20, false
+        "In Development",
+        15,
+        false
     },
     {
         "Pet Library",
         "Select and delete saved pets.",
-        "In Development", 20, false
+        "In Development",
+        15,
+        false
     }
 };
 
-/* =========================================================
-   PET CREATOR: SECTIONS
-   ========================================================= */
-
-static const ES_SubmenuItem es_pet_creator_sections[] =
-{
-    {
-        "Animations",
-        "Create and edit pet animations.",
-        "In Development", 20, false
-    },
-    {
-        "Pet Settings",
-        "Configure sleep timing and walking behavior.",
-        "In Development", 20, false
-    },
-    {
-        "Save Pet",
-        "Save the current pet to the Pet Library.",
-        "Planned", 0, false
-    }
-};
-
-/* =========================================================
-   PET CREATOR: ANIMATIONS
-   ========================================================= */
-
-static const ES_SubmenuItem es_pet_creator_animations[] =
-{
-    {
-        "Sleep Animation",
-        "Edit the animation used while sleeping.",
-        "In Development", 20, false
-    },
-    {
-        "Walk Animation",
-        "Edit the walking animation.",
-        "In Development", 20, false
-    },
-    {
-        "Stand Animation",
-        "Edit the standing animation.",
-        "In Development", 20, false
-    },
-    {
-        "Clicked On Animation",
-        "Edit the reaction when the pet is touched.",
-        "Planned", 0, false
-    },
-    {
-        "Wakeup Animation",
-        "Edit the animation used when waking up.",
-        "Planned", 0, false
-    },
-    {
-        "Idle Animations",
-        "Store and edit up to five idle animations.",
-        "Planned", 0, false
-    }
-};
-
-/* =========================================================
-   PET CREATOR: PET SETTINGS
-   ========================================================= */
-
-static const ES_SubmenuItem es_pet_creator_settings[] =
-{
-    {
-        "Time Before Falling Asleep",
-        "Set how long the pet waits before sleeping.",
-        "Planned", 0, false
-    },
-    {
-        "Walking Type",
-        "Choose where and how the pet moves.",
-        "Planned", 0, false
-    }
-};
-
-/* =========================================================
-   PET CREATOR: WALKING TYPES
-   ========================================================= */
-
-static const ES_SubmenuItem es_pet_walking_types[] =
-{
-    {
-        "Ground",
-        "Walk along the bottom screen edge.",
-        "Planned", 0, false
-    },
-    {
-        "Ceiling",
-        "Walk along the upper screen edge.",
-        "Planned", 0, false
-    },
-    {
-        "Hanging",
-        "Hang upside down from the upper screen edge.",
-        "Planned", 0, false
-    }
-};
-
-/* =========================================================
-   PRESENTS
-   ========================================================= */
+/* Presents */
 
 static const ES_SubmenuItem es_presents[] =
 {
@@ -285,9 +129,7 @@ static const ES_SubmenuItem es_presents[] =
     {"Create Indestructible Gift", "Create and manage recursive gift presentations.", "Planned", 0, false}
 };
 
-/* =========================================================
-   MAIN FEATURE DEFINITIONS
-   ========================================================= */
+/* Main feature definitions */
 
 static const ES_Feature es_features[FEATURE_COUNT] =
 {
@@ -295,55 +137,69 @@ static const ES_Feature es_features[FEATURE_COUNT] =
         FEATURE_HOME_MENU,
         "HOME Menu",
         "Icons, folders and expanded limits.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     },
     {
         FEATURE_BADGE_MANAGER,
         "Badge Manager",
         "Manage badges and larger collections.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     },
     {
         FEATURE_SYSTEM_SETTINGS,
         "System Settings",
         "Storage information and proxy profiles.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     },
     {
         FEATURE_SCREEN_STREAMING,
         "Screen Streaming",
         "Wireless screen streaming to other devices.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     },
     {
         FEATURE_DISCORD,
         "Discord",
         "Secure account connection using OAuth.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     },
     {
         FEATURE_SYSTEM_UPDATES,
         "System Updates",
         "Verified over-the-air updates.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     },
     {
         FEATURE_PETS,
         "Pets",
         "Create, customize and manage pixel pets.",
-        "In Progress", 20, false
+        "In Development",
+        15,
+        false
     },
     {
         FEATURE_PRESENTS,
         "Presents",
         "Create, wrap and manage digital gifts.",
-        "Planned", 0, false
+        "Planned",
+        0,
+        false
     }
 };
 
-/* =========================================================
-   MAIN SUBMENU LOOKUP
-   ========================================================= */
+/* Submenu lookup */
 
 static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 {
@@ -359,103 +215,24 @@ static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 
 static const int es_submenu_counts[FEATURE_COUNT] =
 {
-    3, 3, 3, 3, 3, 3, 2, 3
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    2,
+    3
 };
 
-/* =========================================================
-   PET CREATOR LOOKUP
-   ========================================================= */
-
-static inline int es_pet_creator_section_count(void)
-{
-    return ES_PET_CREATOR_SECTION_COUNT;
-}
-
-static inline const ES_SubmenuItem *es_pet_creator_section_get(
-    int section_id
-)
-{
-    if (
-        section_id < 0 ||
-        section_id >= ES_PET_CREATOR_SECTION_COUNT
-    )
-        return NULL;
-
-    return &es_pet_creator_sections[section_id];
-}
-
-static inline int es_pet_creator_animation_count(void)
-{
-    return ES_PET_CREATOR_ANIMATION_COUNT;
-}
-
-static inline const ES_SubmenuItem *es_pet_creator_animation_get(
-    int animation_id
-)
-{
-    if (
-        animation_id < 0 ||
-        animation_id >= ES_PET_CREATOR_ANIMATION_COUNT
-    )
-        return NULL;
-
-    return &es_pet_creator_animations[animation_id];
-}
-
-static inline int es_pet_creator_settings_count(void)
-{
-    return (int)(
-        sizeof(es_pet_creator_settings) /
-        sizeof(es_pet_creator_settings[0])
-    );
-}
-
-static inline const ES_SubmenuItem *es_pet_creator_setting_get(
-    int setting_id
-)
-{
-    if (
-        setting_id < 0 ||
-        setting_id >= es_pet_creator_settings_count()
-    )
-        return NULL;
-
-    return &es_pet_creator_settings[setting_id];
-}
-
-static inline int es_pet_walking_type_count(void)
-{
-    return (int)(
-        sizeof(es_pet_walking_types) /
-        sizeof(es_pet_walking_types[0])
-    );
-}
-
-static inline const ES_SubmenuItem *es_pet_walking_type_get(
-    int walking_type_id
-)
-{
-    if (
-        walking_type_id < 0 ||
-        walking_type_id >= es_pet_walking_type_count()
-    )
-        return NULL;
-
-    return &es_pet_walking_types[walking_type_id];
-}
-
-/* =========================================================
-   FEATURE VALIDATION
-   ========================================================= */
+/* Validation */
 
 static inline bool es_feature_is_valid(int id)
 {
     return id >= 0 && id < FEATURE_COUNT;
 }
 
-/* =========================================================
-   GET FEATURE
-   ========================================================= */
+/* Get feature */
 
 static inline const ES_Feature *es_feature_get(int id)
 {
@@ -465,9 +242,7 @@ static inline const ES_Feature *es_feature_get(int id)
     return &es_features[id];
 }
 
-/* =========================================================
-   MAIN SUBMENU COUNT
-   ========================================================= */
+/* Get submenu count */
 
 static inline int es_submenu_count(int feature_id)
 {
@@ -477,9 +252,7 @@ static inline int es_submenu_count(int feature_id)
     return es_submenu_counts[feature_id];
 }
 
-/* =========================================================
-   GET MAIN SUBMENU ITEM
-   ========================================================= */
+/* Get submenu item */
 
 static inline const ES_SubmenuItem *es_submenu_get(
     int feature_id,
@@ -498,9 +271,7 @@ static inline const ES_SubmenuItem *es_submenu_get(
     return &es_submenus[feature_id][item_id];
 }
 
-/* =========================================================
-   GET SUBMENU PROGRESS
-   ========================================================= */
+/* Get individual submenu progress */
 
 static inline int es_submenu_get_progress(
     int feature_id,
@@ -522,9 +293,7 @@ static inline int es_submenu_get_progress(
     return item->progress;
 }
 
-/* =========================================================
-   GET FEATURE PROGRESS
-   ========================================================= */
+/* Calculate overall feature progress */
 
 static inline int es_feature_get_progress(int feature_id)
 {
@@ -538,7 +307,9 @@ static inline int es_feature_get_progress(int feature_id)
         return 0;
 
     for (int i = 0; i < count; i++)
+    {
         total += es_submenu_get_progress(feature_id, i);
+    }
 
     return total / count;
 }
