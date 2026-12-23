@@ -56,6 +56,8 @@
 #define UI_NESTED_MENU_ROW_HEIGHT 36
 #define UI_NESTED_MENU_ROW_HEIGHT_CARD 33
 
+#define UI_PET_ANIMATION_VISIBLE_ROWS 4
+
 /* =========================================================
    GLOBAL UI STATE
    ========================================================= */
@@ -1336,7 +1338,26 @@ static void ui_draw_pet_animations(int selected)
         "Choose an animation to edit"
     );
 
-    for (int i = 0; i < es_pet_creator_animation_count(); i++)
+    int count = es_pet_creator_animation_count();
+
+    int first_visible = 0;
+
+    if (selected >= UI_PET_ANIMATION_VISIBLE_ROWS)
+    {
+        first_visible =
+            selected - UI_PET_ANIMATION_VISIBLE_ROWS + 1;
+    }
+
+    if (first_visible < 0)
+        first_visible = 0;
+
+    int last_visible =
+        first_visible + UI_PET_ANIMATION_VISIBLE_ROWS;
+
+    if (last_visible > count)
+        last_visible = count;
+
+    for (int i = first_visible; i < last_visible; i++)
     {
         const char *name = es_pet_creator_animation_get(i);
 
@@ -1350,8 +1371,13 @@ static void ui_draw_pet_animations(int selected)
         else
             description = "Open sprite editor";
 
+        int screen_row = i - first_visible;
+        int visible_selected =
+            selected - first_visible;
+
         ui_draw_pet_menu_item(
-            i, selected,
+            screen_row,
+            visible_selected,
             name != NULL ? name : "Unknown",
             description
         );
