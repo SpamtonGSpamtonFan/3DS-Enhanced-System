@@ -10,6 +10,7 @@
 #include <3ds.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "ui.h"
 #include "todo.h"
@@ -21,7 +22,6 @@
 /* =========================================================
    GENERAL SETTINGS
    ========================================================= */
-
 #define MAIN_VISIBLE_ITEMS 4
 #define MAIN_ITEM_Y 58
 #define MAIN_ITEM_HEIGHT 38
@@ -38,7 +38,6 @@
 #define PET_SCREEN_WIDTH 320
 #define PET_DEFAULT_WIDTH 32
 #define PET_DEFAULT_HEIGHT 32
-
 #define PET_UPDATE_DELTA (1.0f / 60.0f)
 
 /* =========================================================
@@ -51,7 +50,6 @@ typedef enum
     SCREEN_FEATURE,
     SCREEN_TODO,
     SCREEN_CHANGELOG,
-
     SCREEN_PET_CREATOR,
     SCREEN_PET_ANIMATIONS,
     SCREEN_PET_SETTINGS,
@@ -69,7 +67,6 @@ typedef enum
    ========================================================= */
 
 static AppScreen current_screen = SCREEN_MAIN_MENU;
-
 static int selected_item = 0;
 static int selected_submenu = 0;
 static int main_scroll = 0;
@@ -89,7 +86,6 @@ static bool ui_dirty = true;
 /* =========================================================
    PET SYSTEM
    ========================================================= */
-
 static ES_Pet active_pet;
 static ES_PetRuntime pet_runtime;
 
@@ -126,7 +122,6 @@ static bool initialize_pet_system(void)
      * Create the default turquoise plus mascot
      * and load all of its animation frames.
      */
-
     if (!ES_PetSprite_Create(&active_pet))
     {
         ES_Pet_Free(&active_pet);
@@ -177,7 +172,6 @@ static void update_pet_system(void)
      * This allows movement and animation frames
      * to appear on the screen.
      */
-
     if (
         current_screen == SCREEN_MAIN_MENU ||
         current_screen == SCREEN_PET_PREVIEW
@@ -200,7 +194,6 @@ static void cleanup_pet_system(void)
 /* =========================================================
    PET TOUCH DETECTION
    ========================================================= */
-
 static bool pet_contains_touch(int x, int y)
 {
     float left;
@@ -496,7 +489,6 @@ static void move_changelog_version(int direction)
         changelog_version = 0;
 
     changelog_scroll = 0;
-
     ui_dirty = true;
 }
 
@@ -686,9 +678,44 @@ static void return_from_pet_screen(void)
    FEATURE SUBMENU SWITCHES
    ========================================================= */
 
+/*
+ * Determines whether a submenu entry is a switch.
+ *
+ * Pet Creator and Pet Library are navigation entries.
+ * Game Forwarders are also navigation entries.
+ * Planned features cannot be switched on yet.
+ */
+static bool submenu_item_has_switch(
+    int feature_id,
+    int item_id
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return false;
+
+    if (
+        feature_id == FEATURE_PETS ||
+        feature_id == FEATURE_GAME_FORWARDERS
+    )
+        return false;
+
+    const ES_SubmenuItem *item =
+        es_submenu_get(feature_id, item_id);
+
+    if (item == NULL || item->status == NULL)
+        return false;
+
+    return strcmp(item->status, "Planned") != 0;
+}
+
 static void toggle_selected_submenu(void)
 {
-    if (!es_feature_is_valid(selected_item))
+    if (
+        !submenu_item_has_switch(
+            selected_item,
+            selected_submenu
+        )
+    )
         return;
 
     int count =
@@ -816,7 +843,16 @@ static void handle_feature_input(u32 keys)
         toggle_selected_submenu();
 
     if (keys & KEY_A)
-        open_selected_submenu();
+    {
+        if (selected_item == FEATURE_PETS)
+        {
+            open_selected_submenu();
+        }
+        else
+        {
+            toggle_selected_submenu();
+        }
+    }
 
     if (keys & KEY_B)
         return_to_main_menu();
@@ -1249,7 +1285,6 @@ static void handle_menu_touch(
                                 selected_item = item;
 
                                 keep_selection_visible();
-
                                 open_selected_feature();
                             }
                         }
@@ -1274,12 +1309,22 @@ static void handle_menu_touch(
                                 selected_submenu
                             );
 
-                            int switch_item =
-                                ui_submenu_toggle_get_hit(
+                            int switch_item = -1;
+
+                            if (
+                                submenu_item_has_switch(
                                     selected_item,
-                                    x,
-                                    y
-                                );
+                                    selected_submenu
+                                )
+                            )
+                            {
+                                switch_item =
+                                    ui_submenu_toggle_get_hit(
+                                        selected_item,
+                                        x,
+                                        y
+                                    );
+                            }
 
                             if (switch_item >= 0)
                             {
