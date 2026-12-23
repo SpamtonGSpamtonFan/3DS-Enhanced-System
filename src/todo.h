@@ -83,7 +83,6 @@ static int todo_get_row_submenu(int row)
 
     for (int feature = 0; feature < FEATURE_COUNT; feature++)
     {
-        /* Main feature row */
         if (row == current_row)
             return -1;
 
@@ -109,45 +108,9 @@ static const char *todo_get_feature_status(int feature_id)
     if (!es_feature_is_valid(feature_id))
         return "Planned";
 
-    int finished = 0;
-    int in_progress = 0;
+    int progress = es_feature_get_progress(feature_id);
 
-    int count = es_submenu_count(feature_id);
-
-    if (count <= 0)
-        return "Planned";
-
-    for (int i = 0; i < count; i++)
-    {
-        const ES_SubmenuItem *item =
-            es_submenu_get(feature_id, i);
-
-        if (item == NULL || item->status == NULL)
-            continue;
-
-        if (
-            strcmp(item->status, "Finished") == 0 ||
-            strcmp(item->status, "Complete") == 0
-        )
-        {
-            finished++;
-        }
-        else if (
-            strcmp(item->status, "In Progress") == 0 ||
-            strcmp(item->status, "In Development") == 0
-        )
-        {
-            in_progress++;
-        }
-    }
-
-    if (finished == count)
-        return "Finished";
-
-    if (in_progress > 0 || finished > 0)
-        return "In Progress";
-
-    return "Planned";
+    return es_progress_get_status(progress);
 }
 
 /* =========================================================
@@ -188,7 +151,7 @@ static void todo_draw_row(
             es_feature_get_progress(feature_id);
 
         const char *status =
-            todo_get_feature_status(feature_id);
+            es_progress_get_status(progress);
 
         ui_draw_rounded_panel(
             10, y, 300, 26, 5,
@@ -246,6 +209,9 @@ static void todo_draw_row(
                 submenu_id
             );
 
+        const char *status =
+            es_progress_get_status(progress);
+
         ui_draw_rounded_panel(
             17, y, 293, 26, 5,
             is_selected ? UI_PANEL_ALT : UI_PANEL
@@ -259,8 +225,8 @@ static void todo_draw_row(
 
         ui_draw_text(
             27, y + 16, 0.27f,
-            ui_get_status_color(item->status),
-            ui_get_status_text(item->status)
+            ui_get_status_color(status),
+            ui_get_status_text(status)
         );
 
         ui_draw_progress_bar(
