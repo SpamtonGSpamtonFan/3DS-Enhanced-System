@@ -1,3 +1,4 @@
+
 #ifndef THREE_DS_ES_FEATURES_H
 #define THREE_DS_ES_FEATURES_H
 
@@ -9,11 +10,23 @@
  * Feature Management
  *
  * Target: Nintendo 3DS Family
- * Version: 0.4.0
+ * Version: 0.8.2
  */
 
-/* Maximum number of submenu entries in any category. */
+/* =========================================================
+   GENERAL MENU LIMITS
+   ========================================================= */
+
 #define ES_SUBMENU_ITEM_COUNT 4
+
+#define ES_PET_CREATOR_SECTION_COUNT 3
+#define ES_PET_CREATOR_ANIMATION_COUNT 6
+#define ES_PET_MAX_IDLE_ANIMATIONS 5
+#define ES_PET_WALKING_TYPE_COUNT 3
+
+/* =========================================================
+   MAIN FEATURES
+   ========================================================= */
 
 typedef enum
 {
@@ -23,10 +36,16 @@ typedef enum
     FEATURE_SCREEN_STREAMING,
     FEATURE_DISCORD,
     FEATURE_SYSTEM_UPDATES,
-    FEATURE_PET_CREATOR,
+    FEATURE_PETS,
     FEATURE_PRESENTS,
     FEATURE_COUNT
 } ES_FeatureID;
+
+/*
+ * Compatibility alias for existing code that still uses
+ * FEATURE_PET_CREATOR.
+ */
+#define FEATURE_PET_CREATOR FEATURE_PETS
 
 typedef struct
 {
@@ -47,80 +66,332 @@ typedef struct
     bool enabled_by_default;
 } ES_SubmenuItem;
 
-/* HOME Menu */
+/* =========================================================
+   PET CREATOR STRUCTURE
+   ========================================================= */
+
+typedef enum
+{
+    ES_PET_CREATOR_ANIMATIONS = 0,
+    ES_PET_CREATOR_SETTINGS,
+    ES_PET_CREATOR_SAVE
+} ES_PetCreatorSectionID;
+
+typedef enum
+{
+    ES_PET_CREATOR_ANIM_SLEEP = 0,
+    ES_PET_CREATOR_ANIM_WALK,
+    ES_PET_CREATOR_ANIM_STAND,
+    ES_PET_CREATOR_ANIM_CLICKED,
+    ES_PET_CREATOR_ANIM_WAKEUP,
+    ES_PET_CREATOR_ANIM_IDLE
+} ES_PetCreatorAnimationID;
+
+typedef enum
+{
+    ES_PET_WALK_GROUND = 0,
+    ES_PET_WALK_CEILING,
+    ES_PET_WALK_HANGING
+} ES_PetWalkingType;
+
+/* =========================================================
+   HOME MENU
+   ========================================================= */
 
 static const ES_SubmenuItem es_home_menu[] =
 {
-    {"Folder Management", "Manage HOME Menu folders.", "Planned", 0, false},
-    {"Icon Limits", "Explore expanded icon limits.", "Planned", 0, false},
-    {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false}
+    {
+        "Folder Management",
+        "Manage HOME Menu folders.",
+        "Planned", 0, false
+    },
+    {
+        "Icon Limits",
+        "Explore expanded icon limits.",
+        "Planned", 0, false
+    },
+    {
+        "Compatibility",
+        "Check HOME Menu compatibility.",
+        "Planned", 0, false
+    }
 };
 
-/* Badge Manager */
+/* =========================================================
+   BADGE MANAGER
+   ========================================================= */
 
 static const ES_SubmenuItem es_badge_manager[] =
 {
-    {"Browse Badges", "Browse installed badge collections.", "Planned", 0, false},
-    {"Collection Storage", "Manage badge collection capacity.", "Planned", 0, false},
-    {"Badge Placement", "Manage badge placement.", "Planned", 0, false}
+    {
+        "Browse Badges",
+        "Browse installed badge collections.",
+        "Planned", 0, false
+    },
+    {
+        "Collection Storage",
+        "Manage badge collection capacity.",
+        "Planned", 0, false
+    },
+    {
+        "Badge Placement",
+        "Manage badge placement.",
+        "Planned", 0, false
+    }
 };
 
-/* System Settings */
+/* =========================================================
+   SYSTEM SETTINGS
+   ========================================================= */
 
 static const ES_SubmenuItem es_system_settings[] =
 {
-    {"Storage Information", "View storage sizes and information.", "Planned", 0, false},
-    {"Proxy Profiles", "Manage saved proxy profiles.", "Planned", 0, false},
-    {"Network Settings", "View network configuration.", "Planned", 0, false}
+    {
+        "Storage Information",
+        "View storage sizes and information.",
+        "Planned", 0, false
+    },
+    {
+        "Proxy Profiles",
+        "Manage saved proxy profiles.",
+        "Planned", 0, false
+    },
+    {
+        "Network Settings",
+        "View network configuration.",
+        "Planned", 0, false
+    }
 };
 
-/* Screen Streaming */
+/* =========================================================
+   SCREEN STREAMING
+   ========================================================= */
 
 static const ES_SubmenuItem es_screen_streaming[] =
 {
-    {"Connection Setup", "Prepare a wireless connection.", "Planned", 0, false},
-    {"QR Code", "Prepare mobile connection pairing.", "Planned", 0, false},
-    {"Receiver Information", "View streaming requirements.", "Planned", 0, false}
+    {
+        "Connection Setup",
+        "Prepare a wireless connection.",
+        "Planned", 0, false
+    },
+    {
+        "QR Code",
+        "Prepare mobile connection pairing.",
+        "Planned", 0, false
+    },
+    {
+        "Receiver Information",
+        "View streaming requirements.",
+        "Planned", 0, false
+    }
 };
 
-/* Discord */
+/* =========================================================
+   DISCORD
+   ========================================================= */
 
 static const ES_SubmenuItem es_discord[] =
 {
-    {"Link Account", "Prepare secure account linking.", "Planned", 0, false},
-    {"Connection Status", "View account connection status.", "Planned", 0, false},
-    {"Privacy Information", "Learn about secure account access.", "Planned", 0, false}
+    {
+        "Link Account",
+        "Prepare secure account linking.",
+        "Planned", 0, false
+    },
+    {
+        "Connection Status",
+        "View account connection status.",
+        "Planned", 0, false
+    },
+    {
+        "Privacy Information",
+        "Learn about secure account access.",
+        "Planned", 0, false
+    }
 };
 
-/* System Updates */
+/* =========================================================
+   SYSTEM UPDATES
+   ========================================================= */
 
 static const ES_SubmenuItem es_system_updates[] =
 {
-    {"Check for Updates", "Check for available releases.", "Planned", 0, false},
-    {"Release Information", "View version and release details.", "Planned", 0, false},
-    {"Update Safety", "View update verification information.", "Planned", 0, false}
+    {
+        "Check for Updates",
+        "Check for available releases.",
+        "Planned", 0, false
+    },
+    {
+        "Release Information",
+        "View version and release details.",
+        "Planned", 0, false
+    },
+    {
+        "Update Safety",
+        "View update verification information.",
+        "Planned", 0, false
+    }
 };
 
-/* Pet Creator */
+/* =========================================================
+   PETS: MAIN MENU
+   ========================================================= */
 
-static const ES_SubmenuItem es_pet_creator[] =
+static const ES_SubmenuItem es_pets[] =
 {
-    {"Pet Library", "Create, rename and manage saved pets.", "In Development", 20, false},
-    {"Sprite Editor", "Draw sprites and choose colors.", "In Development", 20, false},
-    {"Animation & Behavior", "Animations, idle behavior and ceiling hanging.", "In Development", 20, false},
-    {"Ceiling Movement", "Automatic attachment detection and ceiling movement.", "Planned", 0, false}
+    {
+        "Pet Creator",
+        "Create pets, edit sprites and configure animations.",
+        "In Development", 20, false
+    },
+    {
+        "Pet Library",
+        "Select and delete saved pets.",
+        "In Development", 20, false
+    }
 };
 
-/* Presents */
+/* =========================================================
+   PET CREATOR: SECTIONS
+   ========================================================= */
+
+static const ES_SubmenuItem es_pet_creator_sections[] =
+{
+    {
+        "Animations",
+        "Create and edit pet animations.",
+        "In Development", 20, false
+    },
+    {
+        "Pet Settings",
+        "Configure sleep timing and walking behavior.",
+        "In Development", 20, false
+    },
+    {
+        "Save Pet",
+        "Save the current pet to the Pet Library.",
+        "Planned", 0, false
+    }
+};
+
+/* =========================================================
+   PET CREATOR: ANIMATIONS
+   ========================================================= */
+
+static const ES_SubmenuItem es_pet_creator_animations[] =
+{
+    {
+        "Sleep Animation",
+        "Edit the animation used while sleeping.",
+        "In Development", 20, false
+    },
+    {
+        "Walk Animation",
+        "Edit the walking animation.",
+        "In Development", 20, false
+    },
+    {
+        "Stand Animation",
+        "Edit the standing animation.",
+        "In Development", 20, false
+    },
+    {
+        "Clicked On Animation",
+        "Edit the reaction when the pet is touched.",
+        "Planned", 0, false
+    },
+    {
+        "Wakeup Animation",
+        "Edit the animation used when waking up.",
+        "Planned", 0, false
+    },
+    {
+        "Idle Animations",
+        "Store and edit up to five idle animations.",
+        "Planned", 0, false
+    }
+};
+
+/* =========================================================
+   PET CREATOR: PET SETTINGS
+   ========================================================= */
+
+static const ES_SubmenuItem es_pet_creator_settings[] =
+{
+    {
+        "Time Before Falling Asleep",
+        "Set how long the pet waits before sleeping.",
+        "Planned", 0, false
+    },
+    {
+        "Walking Type",
+        "Choose where and how the pet moves.",
+        "Planned", 0, false
+    }
+};
+
+/* =========================================================
+   PET CREATOR: WALKING TYPES
+   ========================================================= */
+
+static const ES_SubmenuItem es_pet_walking_types[] =
+{
+    {
+        "Ground",
+        "Walk along the bottom screen edge.",
+        "Planned", 0, false
+    },
+    {
+        "Ceiling",
+        "Walk along the upper screen edge.",
+        "Planned", 0, false
+    },
+    {
+        "Hanging",
+        "Hang upside down from the upper screen edge.",
+        "Planned", 0, false
+    }
+};
+
+/* =========================================================
+   SPRITE EDITOR: TRANSFORMATION TOOLS
+   ========================================================= */
+
+typedef enum
+{
+    ES_PET_TRANSFORM_NONE = 0,
+    ES_PET_TRANSFORM_ROTATE_90_CW,
+    ES_PET_TRANSFORM_ROTATE_90_CCW,
+    ES_PET_TRANSFORM_ROTATE_180,
+    ES_PET_TRANSFORM_FLIP_HORIZONTAL,
+    ES_PET_TRANSFORM_FLIP_VERTICAL
+} ES_PetSpriteTransform;
+
+/* =========================================================
+   PRESENTS
+   ========================================================= */
 
 static const ES_SubmenuItem es_presents[] =
 {
-    {"Wrap a Game", "Turn an existing game into a gift presentation.", "Planned", 0, false},
-    {"Gift Clone", "Create a metadata-based gift representation.", "Planned", 0, false},
-    {"Create Indestructible Gift", "Create and manage recursive gift presentations.", "Planned", 0, false}
+    {
+        "Wrap a Game",
+        "Turn an existing game into a gift presentation.",
+        "Planned", 0, false
+    },
+    {
+        "Gift Clone",
+        "Create a metadata-based gift representation.",
+        "Planned", 0, false
+    },
+    {
+        "Create Indestructible Gift",
+        "Create and manage recursive gift presentations.",
+        "Planned", 0, false
+    }
 };
 
-/* Main feature definitions */
+/* =========================================================
+   MAIN FEATURE DEFINITIONS
+   ========================================================= */
 
 static const ES_Feature es_features[FEATURE_COUNT] =
 {
@@ -173,11 +444,11 @@ static const ES_Feature es_features[FEATURE_COUNT] =
         false
     },
     {
-        FEATURE_PET_CREATOR,
-        "Pet Creator",
-        "Create, animate and manage pixel pets.",
+        FEATURE_PETS,
+        "Pets",
+        "Create, customize and manage pixel pets.",
         "In Progress",
-        15,
+        20,
         false
     },
     {
@@ -190,7 +461,9 @@ static const ES_Feature es_features[FEATURE_COUNT] =
     }
 };
 
-/* Submenu lookup */
+/* =========================================================
+   MAIN SUBMENU LOOKUP
+   ========================================================= */
 
 static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 {
@@ -200,7 +473,7 @@ static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
     es_screen_streaming,
     es_discord,
     es_system_updates,
-    es_pet_creator,
+    es_pets,
     es_presents
 };
 
@@ -212,18 +485,101 @@ static const int es_submenu_counts[FEATURE_COUNT] =
     3,
     3,
     3,
-    4,
+    2,
     3
 };
 
-/* Validation */
+/* =========================================================
+   PET CREATOR LOOKUP
+   ========================================================= */
+
+static inline int es_pet_creator_section_count(void)
+{
+    return ES_PET_CREATOR_SECTION_COUNT;
+}
+
+static inline const ES_SubmenuItem *es_pet_creator_section_get(
+    int section_id
+)
+{
+    if (
+        section_id < 0 ||
+        section_id >= ES_PET_CREATOR_SECTION_COUNT
+    )
+        return NULL;
+
+    return &es_pet_creator_sections[section_id];
+}
+
+static inline int es_pet_creator_animation_count(void)
+{
+    return ES_PET_CREATOR_ANIMATION_COUNT;
+}
+
+static inline const ES_SubmenuItem *es_pet_creator_animation_get(
+    int animation_id
+)
+{
+    if (
+        animation_id < 0 ||
+        animation_id >= ES_PET_CREATOR_ANIMATION_COUNT
+    )
+        return NULL;
+
+    return &es_pet_creator_animations[animation_id];
+}
+
+static inline int es_pet_creator_settings_count(void)
+{
+    return (int)(
+        sizeof(es_pet_creator_settings) /
+        sizeof(es_pet_creator_settings[0])
+    );
+}
+
+static inline const ES_SubmenuItem *es_pet_creator_setting_get(
+    int setting_id
+)
+{
+    if (
+        setting_id < 0 ||
+        setting_id >= es_pet_creator_settings_count()
+    )
+        return NULL;
+
+    return &es_pet_creator_settings[setting_id];
+}
+
+static inline int es_pet_walking_type_count(void)
+{
+    return ES_PET_WALKING_TYPE_COUNT;
+}
+
+static inline const ES_SubmenuItem *es_pet_walking_type_get(
+    int walking_type_id
+)
+{
+    if (
+        walking_type_id < 0 ||
+        walking_type_id >= ES_PET_WALKING_TYPE_COUNT
+    )
+        return NULL;
+
+    return &es_pet_walking_types[walking_type_id];
+}
+
+/* =========================================================
+   FEATURE VALIDATION
+   ========================================================= */
 
 static inline bool es_feature_is_valid(int id)
 {
     return id >= 0 && id < FEATURE_COUNT;
 }
 
-/* Get feature */
+/* =========================================================
+   GET FEATURE
+   ========================================================= */
 
 static inline const ES_Feature *es_feature_get(int id)
 {
@@ -233,7 +589,9 @@ static inline const ES_Feature *es_feature_get(int id)
     return &es_features[id];
 }
 
-/* Get submenu count */
+/* =========================================================
+   MAIN SUBMENU COUNT
+   ========================================================= */
 
 static inline int es_submenu_count(int feature_id)
 {
@@ -243,7 +601,9 @@ static inline int es_submenu_count(int feature_id)
     return es_submenu_counts[feature_id];
 }
 
-/* Get submenu item */
+/* =========================================================
+   GET MAIN SUBMENU ITEM
+   ========================================================= */
 
 static inline const ES_SubmenuItem *es_submenu_get(
     int feature_id,
@@ -262,7 +622,9 @@ static inline const ES_SubmenuItem *es_submenu_get(
     return &es_submenus[feature_id][item_id];
 }
 
-/* Get individual submenu progress */
+/* =========================================================
+   GET SUBMENU PROGRESS
+   ========================================================= */
 
 static inline int es_submenu_get_progress(
     int feature_id,
@@ -284,7 +646,9 @@ static inline int es_submenu_get_progress(
     return item->progress;
 }
 
-/* Calculate overall feature progress */
+/* =========================================================
+   GET FEATURE PROGRESS
+   ========================================================= */
 
 static inline int es_feature_get_progress(int feature_id)
 {
