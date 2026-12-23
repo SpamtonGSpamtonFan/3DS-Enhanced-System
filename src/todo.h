@@ -14,16 +14,16 @@
 
 /*
  * 9 feature categories
- * 28 submenu entries:
+ * 27 submenu entries:
  * 6 categories with 3 entries = 18
  * Pets = 2
  * Presents = 3
  * Game Forwarders = 4
  *
- * Total: 9 + 28 = 37 entries
+ * Total: 9 + 27 = 36 entries
  */
 
-#define TODO_ROW_COUNT 37
+#define TODO_ROW_COUNT 36
 
 /* =========================================================
    TOTAL PROJECT PROGRESS
