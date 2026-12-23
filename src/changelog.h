@@ -8,11 +8,11 @@
  * 3DS Enhanced System (3DS-ES)
  * Changelog Data
  *
- * Contains eight documented development versions.
+ * Contains nine documented development versions.
  * Target: Nintendo 3DS family
  */
 
-#define ES_CHANGELOG_VERSION_COUNT 8
+#define ES_CHANGELOG_VERSION_COUNT 9
 
 typedef struct
 {
@@ -215,6 +215,28 @@ static const ES_ChangelogEntry es_changelog[ES_CHANGELOG_VERSION_COUNT] =
         "- A successful build and on-device test are still required.\n"
         "- Planned concepts must not be interpreted as implemented\n"
         "  or verified system functionality."
+    },
+    {
+        "0.8.1",
+        "23 December 2026",
+        "Pet Animation Preview Improvements",
+        "Updated the Pet preview to display actual animation frame data.",
+        "PET PREVIEW\n"
+        "- Replaced the previous hardcoded test pet preview.\n"
+        "- Added rendering of the active pet animation frames.\n"
+        "- Added animation selection based on the current pet state.\n"
+        "- Added checks for animation availability and frame data.\n"
+        "- Added a fallback message when no usable frame is available.\n"
+        "\n"
+        "TECHNICAL DETAILS\n"
+        "- The preview reads pixel data from the pet frame structure.\n"
+        "- Transparent pixels are skipped during rendering.\n"
+        "- Preview rendering is limited in size to reduce draw calls.\n"
+        "\n"
+        "VERIFICATION STATUS\n"
+        "- Source changes have been prepared.\n"
+        "- A successful complete build is still required.\n"
+        "- On-device rendering and performance have not yet been verified."
     }
 };
 
