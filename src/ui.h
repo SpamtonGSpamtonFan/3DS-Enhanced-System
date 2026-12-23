@@ -1,3 +1,4 @@
+
 #ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
@@ -1062,11 +1063,31 @@ static bool ui_draw_pet_frame(
 
     for (unsigned int out_y = 0; out_y < output_height; out_y++)
     {
-        unsigned int source_y = out_y * step_y;
-
         for (unsigned int out_x = 0; out_x < output_width; out_x++)
         {
-            unsigned int source_x = out_x * step_x;
+            unsigned int transformed_x = out_x;
+            unsigned int transformed_y = out_y;
+
+            if (runtime->rotated_180)
+            {
+                transformed_x = output_width - 1 - transformed_x;
+                transformed_y = output_height - 1 - transformed_y;
+            }
+
+            if (runtime->flipped_horizontal)
+                transformed_x = output_width - 1 - transformed_x;
+
+            if (runtime->flipped_vertical)
+                transformed_y = output_height - 1 - transformed_y;
+
+            unsigned int source_x = transformed_x * step_x;
+            unsigned int source_y = transformed_y * step_y;
+
+            if (source_x >= pet->width)
+                source_x = pet->width - 1;
+
+            if (source_y >= pet->height)
+                source_y = pet->height - 1;
 
             size_t pixel_index =
                 (size_t)source_y * pet->width + source_x;
@@ -1517,9 +1538,9 @@ static void ui_draw_pet_walking_types(int selected)
         if (i == ES_PET_WALK_GROUND)
             description = "Moves along the bottom edge";
         else if (i == ES_PET_WALK_CEILING)
-            description = "Moves along the upper edge";
+            description = "Walks upside down along the top edge";
         else if (i == ES_PET_WALK_HANGING)
-            description = "Hangs upside down from the ceiling";
+            description = "Hangs upright down from the ceiling";
 
         ui_draw_pet_menu_item(
             i, selected,
