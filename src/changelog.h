@@ -8,11 +8,11 @@
  * 3DS Enhanced System (3DS-ES)
  * Changelog Data
  *
- * Contains ten documented development versions.
+ * Contains eleven documented development versions.
  * Target: Nintendo 3DS family
  */
 
-#define ES_CHANGELOG_VERSION_COUNT 10
+#define ES_CHANGELOG_VERSION_COUNT 11
 
 typedef struct
 {
@@ -272,6 +272,35 @@ static const ES_ChangelogEntry es_changelog[ES_CHANGELOG_VERSION_COUNT] =
         "  to the pet runtime.\n"
         "- A successful complete build and on-device test\n"
         "  are still required."
+    },
+    {
+        "0.8.3",
+        "23 December 2026",
+        "Pet System Integration and Runtime Improvements",
+        "Integrates the pet sprite, animation runtime and main menu rendering.",
+        "PET SYSTEM\n"
+        "- Integrated the pet sprite with the pet runtime.\n"
+        "- Added generated pet sprite animation frames.\n"
+        "- Connected standing, walking, sleeping, waking up\n"
+        "  and click reaction animations.\n"
+        "- Added pet movement and runtime updates.\n"
+        "- Added pet rendering directly to the main menu.\n"
+        "\n"
+        "PET CREATOR\n"
+        "- Improved the connection between pet animation data\n"
+        "  and the preview rendering system.\n"
+        "- Added animation lookup and validation checks.\n"
+        "- Improved handling of different walking types.\n"
+        "\n"
+        "BUG FIXES\n"
+        "- Resolved a duplicate enum identifier between\n"
+        "  the pet system and Pet Creator feature definitions.\n"
+        "\n"
+        "BUILD AND VERIFICATION\n"
+        "- Successfully completed a new project build.\n"
+        "- The resulting CIA package is ready for testing.\n"
+        "- On-device behavior and rendering still need to be tested\n"
+        "  on the original Nintendo 2DS."
     }
 };
 
