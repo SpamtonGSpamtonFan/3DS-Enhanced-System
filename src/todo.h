@@ -13,16 +13,17 @@
 #define TODO_VISIBLE_ROWS 5
 
 /*
- * 8 feature categories
- * 25 submenu entries:
+ * 9 feature categories
+ * 28 submenu entries:
  * 6 categories with 3 entries = 18
- * Pet Creator = 4
+ * Pets = 2
  * Presents = 3
+ * Game Forwarders = 4
  *
- * Total: 8 + 25 = 33 entries
+ * Total: 9 + 28 = 37 entries
  */
 
-#define TODO_ROW_COUNT 33
+#define TODO_ROW_COUNT 37
 
 /* =========================================================
    TOTAL PROJECT PROGRESS
