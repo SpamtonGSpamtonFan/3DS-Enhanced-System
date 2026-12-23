@@ -10,7 +10,7 @@
  * Feature Management
  *
  * Target: Nintendo 3DS Family
- * Version: 0.8.3
+ * Version: 0.8.4
  */
 
 #define ES_SUBMENU_ITEM_COUNT 4
@@ -110,49 +110,49 @@ typedef struct
    MAIN FEATURE SUBMENUS
    ========================================================= */
 
-static const ES_SubmenuItem es_home_menu[] =
+static ES_SubmenuItem es_home_menu[] =
 {
     {"Folder Management", "Manage HOME Menu folders.", "Planned", 0, false},
     {"Icon Limits", "Explore expanded icon limits.", "Planned", 0, false},
     {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false}
 };
 
-static const ES_SubmenuItem es_badge_manager[] =
+static ES_SubmenuItem es_badge_manager[] =
 {
     {"Browse Badges", "Browse installed badge collections.", "Planned", 0, false},
     {"Collection Storage", "Manage badge collection capacity.", "Planned", 0, false},
     {"Badge Placement", "Manage badge placement.", "Planned", 0, false}
 };
 
-static const ES_SubmenuItem es_system_settings[] =
+static ES_SubmenuItem es_system_settings[] =
 {
     {"Storage Information", "View storage sizes and information.", "Planned", 0, false},
     {"Proxy Profiles", "Manage saved proxy profiles.", "Planned", 0, false},
     {"Network Settings", "View network configuration.", "Planned", 0, false}
 };
 
-static const ES_SubmenuItem es_screen_streaming[] =
+static ES_SubmenuItem es_screen_streaming[] =
 {
     {"Connection Setup", "Prepare a wireless connection.", "Planned", 0, false},
     {"QR Code", "Prepare mobile connection pairing.", "Planned", 0, false},
     {"Receiver Information", "View streaming requirements.", "Planned", 0, false}
 };
 
-static const ES_SubmenuItem es_discord[] =
+static ES_SubmenuItem es_discord[] =
 {
     {"Link Account", "Prepare secure account linking.", "Planned", 0, false},
     {"Connection Status", "View account connection status.", "Planned", 0, false},
     {"Privacy Information", "Learn about secure account access.", "Planned", 0, false}
 };
 
-static const ES_SubmenuItem es_system_updates[] =
+static ES_SubmenuItem es_system_updates[] =
 {
     {"Check for Updates", "Check for available releases.", "Planned", 0, false},
     {"Release Information", "View version and release details.", "Planned", 0, false},
     {"Update Safety", "View update verification information.", "Planned", 0, false}
 };
 
-static const ES_SubmenuItem es_pets[] =
+static ES_SubmenuItem es_pets[] =
 {
     {
         "Pet Creator",
@@ -170,7 +170,7 @@ static const ES_SubmenuItem es_pets[] =
     }
 };
 
-static const ES_SubmenuItem es_presents[] =
+static ES_SubmenuItem es_presents[] =
 {
     {"Wrap a Game", "Turn an existing game into a gift presentation.", "Planned", 0, false},
     {"Gift Clone", "Create a metadata-based gift representation.", "Planned", 0, false},
@@ -181,7 +181,7 @@ static const ES_SubmenuItem es_presents[] =
    GAME FORWARDERS
    ========================================================= */
 
-static const ES_SubmenuItem es_game_forwarders[] =
+static ES_SubmenuItem es_game_forwarders[] =
 {
     {
         "NDS Forwarder",
@@ -251,7 +251,7 @@ static const char *const es_pet_walking_types[] =
    MAIN FEATURE DEFINITIONS
    ========================================================= */
 
-static const ES_Feature es_features[FEATURE_COUNT] =
+static ES_Feature es_features[FEATURE_COUNT] =
 {
     {
         FEATURE_HOME_MENU,
@@ -313,7 +313,7 @@ static const ES_Feature es_features[FEATURE_COUNT] =
    SUBMENU LOOKUP
    ========================================================= */
 
-static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
+static ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
 {
     es_home_menu,
     es_badge_manager,
@@ -374,7 +374,22 @@ static inline const ES_SubmenuItem *es_submenu_get(
 }
 
 /* =========================================================
-   PROGRESS
+   PROGRESS STATUS
+   ========================================================= */
+
+static inline const char *es_progress_get_status(int progress)
+{
+    if (progress >= 100)
+        return "Finished";
+
+    if (progress > 0)
+        return "In Development";
+
+    return "Planned";
+}
+
+/* =========================================================
+   FEATURE PROGRESS
    ========================================================= */
 
 static inline int es_submenu_get_progress(
@@ -409,9 +424,74 @@ static inline int es_feature_get_progress(int feature_id)
         return 0;
 
     for (int i = 0; i < count; i++)
-        total += es_submenu_get_progress(feature_id, i);
+    {
+        total += es_submenu_get_progress(
+            feature_id,
+            i
+        );
+    }
 
     return total / count;
+}
+
+/* =========================================================
+   SET SUBMENU PROGRESS
+   ========================================================= */
+
+static inline bool es_submenu_set_progress(
+    int feature_id,
+    int item_id,
+    int progress
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return false;
+
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_counts[feature_id]
+    )
+        return false;
+
+    if (progress < 0)
+        progress = 0;
+
+    if (progress > 100)
+        progress = 100;
+
+    ES_SubmenuItem *item =
+        &es_submenus[feature_id][item_id];
+
+    item->progress = progress;
+    item->status = es_progress_get_status(progress);
+
+    int feature_progress =
+        es_feature_get_progress(feature_id);
+
+    es_features[feature_id].progress =
+        feature_progress;
+
+    es_features[feature_id].status =
+        es_progress_get_status(feature_progress);
+
+    return true;
+}
+
+/* =========================================================
+   REFRESH ALL FEATURE PROGRESS
+   ========================================================= */
+
+static inline void es_feature_refresh_all_progress(void)
+{
+    for (int feature = 0; feature < FEATURE_COUNT; feature++)
+    {
+        int progress =
+            es_feature_get_progress(feature);
+
+        es_features[feature].progress = progress;
+        es_features[feature].status =
+            es_progress_get_status(progress);
+    }
 }
 
 /* =========================================================
