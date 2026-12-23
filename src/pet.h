@@ -6,10 +6,19 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define ES_PET_NAME_LENGTH 32
-#define ES_PET_FORMAT_VERSION 1
-#define ES_PET_MAX_IDLE_ANIMATIONS 8
+/*
+ * 3DS Enhanced System (3DS-ES)
+ * Pet Creator System
+ *
+ * Target: Nintendo 3DS family
+ */
 
+#define ES_PET_NAME_LENGTH 32
+#define ES_PET_FORMAT_VERSION 2
+
+#define ES_PET_MAX_IDLE_ANIMATIONS 5
+
+/* Animation types available for each pet. */
 typedef enum
 {
     ES_PET_ANIM_STAND = 0,
@@ -17,15 +26,43 @@ typedef enum
     ES_PET_ANIM_IDLE,
     ES_PET_ANIM_CLICK,
     ES_PET_ANIM_SLEEP,
+    ES_PET_ANIM_WAKEUP,
 
     ES_PET_ANIMATION_COUNT
+
 } ES_PetAnimationType;
 
+/* Pet movement types. */
+typedef enum
+{
+    ES_PET_WALK_GROUND = 0,
+    ES_PET_WALK_CEILING,
+    ES_PET_WALK_HANGING
+
+} ES_PetWalkingType;
+
+/* Sprite editor transformation tools. */
+typedef enum
+{
+    ES_PET_TRANSFORM_NONE = 0,
+
+    ES_PET_TRANSFORM_ROTATE_90_CW,
+    ES_PET_TRANSFORM_ROTATE_90_CCW,
+    ES_PET_TRANSFORM_ROTATE_180,
+
+    ES_PET_TRANSFORM_FLIP_HORIZONTAL,
+    ES_PET_TRANSFORM_FLIP_VERTICAL
+
+} ES_PetSpriteTransform;
+
+/* Individual animation frame. */
 typedef struct
 {
     uint32_t *pixels;
+
 } ES_PetFrame;
 
+/* Animation data. */
 typedef struct
 {
     ES_PetFrame *frames;
@@ -40,20 +77,26 @@ typedef struct
 
 } ES_PetAnimation;
 
+/* Pet behavior mode. */
 typedef enum
 {
     ES_PET_BEHAVIOR_RANDOM = 0
+
 } ES_PetBehavior;
 
+/* Current pet runtime state. */
 typedef enum
 {
     ES_PET_STATE_STANDING = 0,
     ES_PET_STATE_WALKING,
     ES_PET_STATE_IDLE,
     ES_PET_STATE_SLEEPING,
-    ES_PET_STATE_REACTING
+    ES_PET_STATE_REACTING,
+    ES_PET_STATE_WAKING_UP
+
 } ES_PetState;
 
+/* Pet movement and sleep settings. */
 typedef struct
 {
     uint32_t min_walk_seconds;
@@ -62,10 +105,13 @@ typedef struct
     uint32_t min_stand_seconds;
     uint32_t max_stand_seconds;
 
+    uint32_t sleep_after_seconds;
+
     bool random_idle_enabled;
 
 } ES_PetMovementSettings;
 
+/* Complete pet configuration. */
 typedef struct
 {
     char name[ES_PET_NAME_LENGTH];
@@ -73,8 +119,10 @@ typedef struct
     uint16_t width;
     uint16_t height;
 
+    /* Main animation collection. */
     ES_PetAnimation animations[ES_PET_ANIMATION_COUNT];
 
+    /* Up to five custom idle animations. */
     ES_PetAnimation idle_animations[
         ES_PET_MAX_IDLE_ANIMATIONS
     ];
@@ -85,22 +133,31 @@ typedef struct
 
     ES_PetMovementSettings movement;
 
+    ES_PetWalkingType walking_type;
+
     float walk_speed;
 
-    uint32_t sleep_after_seconds;
-
+    /* Pet capabilities. */
     bool can_walk;
     bool can_idle;
     bool can_sleep;
     bool can_react_to_touch;
 
+    /* Ceiling attachment information. */
+    uint16_t ceiling_attachment_x;
+    uint16_t ceiling_attachment_y;
+
+    bool ceiling_attachment_valid;
+
 } ES_Pet;
 
+/* Runtime information for the active pet. */
 typedef struct
 {
     ES_Pet *active_pet;
 
     float position_x;
+    float position_y;
 
     bool moving_right;
 
@@ -120,21 +177,27 @@ typedef struct
 
     bool animation_finished;
 
+    /* Runtime orientation. */
+    bool rotated_180;
+    bool flipped_horizontal;
+    bool flipped_vertical;
+
 } ES_PetRuntime;
 
-/* Pet engine functions. */
-
+/* Initialize pet runtime. */
 void ES_PetRuntime_Init(
     ES_PetRuntime *runtime,
     ES_Pet *pet
 );
 
+/* Update pet behavior and movement. */
 void ES_PetRuntime_Update(
     ES_PetRuntime *runtime,
     float delta_seconds,
     float screen_width
 );
 
+/* Handle pet touch interaction. */
 void ES_PetRuntime_Touch(
     ES_PetRuntime *runtime
 );
