@@ -1,4 +1,3 @@
-
 #ifndef ES_PET_H
 #define ES_PET_H
 
@@ -18,7 +17,6 @@
 #define ES_PET_FORMAT_VERSION 2
 #define ES_PET_MAX_IDLE_ANIMATIONS 5
 
-/* Animation types available for each pet. */
 typedef enum
 {
     ES_PET_ANIM_STAND = 0,
@@ -32,16 +30,16 @@ typedef enum
 
 } ES_PetAnimationType;
 
-/* Pet movement types. */
 typedef enum
 {
     ES_PET_WALK_GROUND = 0,
     ES_PET_WALK_CEILING,
-    ES_PET_WALK_HANGING
+    ES_PET_WALK_HANGING,
+
+    ES_PET_WALKING_TYPE_COUNT
 
 } ES_PetWalkingType;
 
-/* Sprite editor transformation tools. */
 typedef enum
 {
     ES_PET_TRANSFORM_NONE = 0,
@@ -53,14 +51,12 @@ typedef enum
 
 } ES_PetSpriteTransform;
 
-/* Individual animation frame. */
 typedef struct
 {
     uint32_t *pixels;
 
 } ES_PetFrame;
 
-/* Animation data. */
 typedef struct
 {
     ES_PetFrame *frames;
@@ -75,14 +71,12 @@ typedef struct
 
 } ES_PetAnimation;
 
-/* Pet behavior mode. */
 typedef enum
 {
     ES_PET_BEHAVIOR_RANDOM = 0
 
 } ES_PetBehavior;
 
-/* Current pet runtime state. */
 typedef enum
 {
     ES_PET_STATE_STANDING = 0,
@@ -94,7 +88,6 @@ typedef enum
 
 } ES_PetState;
 
-/* Pet movement and sleep settings. */
 typedef struct
 {
     uint32_t min_walk_seconds;
@@ -109,7 +102,6 @@ typedef struct
 
 } ES_PetMovementSettings;
 
-/* Complete pet configuration. */
 typedef struct
 {
     char name[ES_PET_NAME_LENGTH];
@@ -145,7 +137,6 @@ typedef struct
 
 } ES_Pet;
 
-/* Runtime information for the active pet. */
 typedef struct
 {
     ES_Pet *active_pet;
@@ -177,11 +168,8 @@ typedef struct
 
 } ES_PetRuntime;
 
-/* =========================================================
-   PET CREATION AND MEMORY MANAGEMENT
-   ========================================================= */
+/* Pet creation and memory management */
 
-/* Initialize a new pet with default settings. */
 bool ES_Pet_Init(
     ES_Pet *pet,
     const char *name,
@@ -189,49 +177,40 @@ bool ES_Pet_Init(
     uint16_t height
 );
 
-/* Release all memory allocated by a pet. */
 void ES_Pet_Free(
     ES_Pet *pet
 );
 
-/* Add a frame to one of the standard animations. */
 bool ES_Pet_AddAnimationFrame(
     ES_Pet *pet,
     ES_PetAnimationType animation,
     const uint32_t *pixels
 );
 
-/* Create another custom idle animation. */
 bool ES_Pet_AddIdleAnimation(
     ES_Pet *pet,
     size_t *idle_index
 );
 
-/* Add a frame to a custom idle animation. */
 bool ES_Pet_AddIdleAnimationFrame(
     ES_Pet *pet,
     size_t idle_index,
     const uint32_t *pixels
 );
 
-/* =========================================================
-   PET RUNTIME
-   ========================================================= */
+/* Pet runtime */
 
-/* Initialize pet runtime. */
 void ES_PetRuntime_Init(
     ES_PetRuntime *runtime,
     ES_Pet *pet
 );
 
-/* Update pet behavior and movement. */
 void ES_PetRuntime_Update(
     ES_PetRuntime *runtime,
     float delta_seconds,
     float screen_width
 );
 
-/* Handle pet touch interaction. */
 void ES_PetRuntime_Touch(
     ES_PetRuntime *runtime
 );
