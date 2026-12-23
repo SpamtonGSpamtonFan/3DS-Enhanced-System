@@ -1,4 +1,3 @@
-
 #ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
@@ -581,9 +580,11 @@ static void ui_draw_main_menu(
         ui_draw_feature_card(feature_id, row, selected);
     }
 
-    ui_draw_rounded_panel(12, 216, 296, 2, 1, UI_BORDER);
-    ui_draw_text(16, 220, 0.36f, UI_MUTED, "A: Open | Y: To-Do");
-    ui_draw_text(16, 231, 0.36f, UI_ACCENT, "SELECT: Changelog");
+    /* Adjusted footer position */
+
+    ui_draw_rounded_panel(12, 210, 296, 2, 1, UI_BORDER);
+    ui_draw_text(16, 214, 0.36f, UI_MUTED, "A: Open | Y: To-Do");
+    ui_draw_text(16, 225, 0.36f, UI_ACCENT, "SELECT: Changelog");
 }
 
 /* =========================================================
@@ -1340,6 +1341,26 @@ static void ui_draw_pet_animations(int selected)
 
     int count = es_pet_creator_animation_count();
 
+    if (count <= 0)
+    {
+        ui_draw_text(
+            20, 75, 0.44f,
+            UI_MUTED,
+            "No animations available"
+        );
+
+        ui_draw_pet_footer("B: Back");
+        return;
+    }
+
+    /* Keep selection inside the available animation range. */
+
+    if (selected < 0)
+        selected = 0;
+
+    if (selected >= count)
+        selected = count - 1;
+
     int first_visible = 0;
 
     if (selected >= UI_PET_ANIMATION_VISIBLE_ROWS)
@@ -1347,9 +1368,6 @@ static void ui_draw_pet_animations(int selected)
         first_visible =
             selected - UI_PET_ANIMATION_VISIBLE_ROWS + 1;
     }
-
-    if (first_visible < 0)
-        first_visible = 0;
 
     int last_visible =
         first_visible + UI_PET_ANIMATION_VISIBLE_ROWS;
@@ -1372,8 +1390,7 @@ static void ui_draw_pet_animations(int selected)
             description = "Open sprite editor";
 
         int screen_row = i - first_visible;
-        int visible_selected =
-            selected - first_visible;
+        int visible_selected = selected - first_visible;
 
         ui_draw_pet_menu_item(
             screen_row,
@@ -1545,20 +1562,22 @@ static void ui_draw_pet_sprite_editor(int selected_animation)
         "Editor coming next"
     );
 
+    /* Repositioned editing tool labels. */
+
     ui_draw_text(
-        16, 173, 0.36f,
+        16, 170, 0.36f,
         UI_TEXT,
         "Planned editing tools:"
     );
 
     ui_draw_text(
-        20, 187, 0.34f,
+        20, 184, 0.34f,
         UI_MUTED,
         "Rotate 90 / 180 degrees"
     );
 
     ui_draw_text(
-        20, 199, 0.34f,
+        20, 196, 0.34f,
         UI_MUTED,
         "Flip horizontal / vertical"
     );
@@ -1572,11 +1591,43 @@ static void ui_draw_pet_sprite_editor(int selected_animation)
 
 static void ui_draw_pet_sleep_settings(void)
 {
-    ui_draw_pet_information(
+    ui_draw_pet_screen_header(
         "SLEEP SETTINGS",
-        "Sleep timer configuration",
-        "The time before your pet falls asleep can be configured here later."
+        NULL
     );
+
+    ui_draw_rounded_panel(
+        12, 57, 296, 112, 8,
+        UI_PANEL
+    );
+
+    ui_draw_text(
+        24, 72, 0.50f,
+        UI_ACCENT,
+        "Sleep timer configuration"
+    );
+
+    /* Split the explanation into shorter lines. */
+
+    ui_draw_text(
+        24, 104, 0.40f,
+        UI_MUTED,
+        "The time before your pet"
+    );
+
+    ui_draw_text(
+        24, 120, 0.40f,
+        UI_MUTED,
+        "falls asleep can be configured"
+    );
+
+    ui_draw_text(
+        24, 136, 0.40f,
+        UI_MUTED,
+        "here later."
+    );
+
+    ui_draw_pet_footer("B: Back");
 }
 
 /* =========================================================
