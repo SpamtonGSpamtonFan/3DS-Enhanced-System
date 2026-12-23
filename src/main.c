@@ -76,11 +76,11 @@ static ES_Pet test_pet =
         .max_walk_seconds = 5,
         .min_stand_seconds = 2,
         .max_stand_seconds = 4,
+        .sleep_after_seconds = 120,
         .random_idle_enabled = false
     },
 
     .walk_speed = 65.0f,
-    .sleep_after_seconds = 120,
 
     .can_walk = true,
     .can_idle = false,
