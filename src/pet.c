@@ -1,3 +1,4 @@
+
 #include "pet.h"
 
 #include <stdlib.h>
@@ -214,7 +215,6 @@ static bool add_frame_to_animation(
     ].pixels = pixel_copy;
 
     animation->frame_count++;
-
     animation->enabled = true;
 
     return true;
@@ -448,18 +448,46 @@ static float get_maximum_x(
     return maximum_x > 0.0f ? maximum_x : 0.0f;
 }
 
+/*
+ * Ground:
+ *   Normal orientation.
+ *
+ * Ceiling:
+ *   Upside down.
+ *
+ * Hanging:
+ *   Normal orientation, hanging from the upper edge.
+ *
+ * The horizontal flip is adjusted for Ceiling because
+ * rotating the sprite by 180 degrees reverses its facing
+ * direction.
+ */
+
 static void update_walking_orientation(
     ES_PetRuntime *runtime
 )
 {
+    bool upside_down;
+
     if (runtime == NULL || runtime->active_pet == NULL)
         return;
 
-    runtime->flipped_horizontal = !runtime->moving_right;
-
-    runtime->rotated_180 =
+    upside_down =
         runtime->active_pet->walking_type ==
-        ES_PET_WALK_HANGING;
+        ES_PET_WALK_CEILING;
+
+    runtime->rotated_180 = upside_down;
+
+    if (upside_down)
+    {
+        runtime->flipped_horizontal =
+            runtime->moving_right;
+    }
+    else
+    {
+        runtime->flipped_horizontal =
+            !runtime->moving_right;
+    }
 }
 
 static void update_attachment_position(
@@ -487,20 +515,14 @@ static void update_attachment_position(
         case ES_PET_WALK_GROUND:
             runtime->position_y =
                 ES_PET_SCREEN_HEIGHT - (float)pet->height;
-
-            runtime->rotated_180 = false;
             break;
 
         case ES_PET_WALK_CEILING:
             runtime->position_y = 0.0f;
-
-            runtime->rotated_180 = false;
             break;
 
         case ES_PET_WALK_HANGING:
             runtime->position_y = 0.0f;
-
-            runtime->rotated_180 = true;
             break;
 
         default:
@@ -508,10 +530,10 @@ static void update_attachment_position(
 
             runtime->position_y =
                 ES_PET_SCREEN_HEIGHT - (float)pet->height;
-
-            runtime->rotated_180 = false;
             break;
     }
+
+    update_walking_orientation(runtime);
 }
 
 /* =========================================================
