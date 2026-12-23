@@ -1546,19 +1546,19 @@ static void ui_draw_pet_sprite_editor(int selected_animation)
     );
 
     ui_draw_text(
-        16, 177, 0.36f,
+        16, 173, 0.36f,
         UI_TEXT,
         "Planned editing tools:"
     );
 
     ui_draw_text(
-        20, 192, 0.34f,
+        20, 187, 0.34f,
         UI_MUTED,
         "Rotate 90 / 180 degrees"
     );
 
     ui_draw_text(
-        20, 204, 0.34f,
+        20, 199, 0.34f,
         UI_MUTED,
         "Flip horizontal / vertical"
     );
