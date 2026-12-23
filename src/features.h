@@ -10,7 +10,7 @@
  * Feature Management
  *
  * Target: Nintendo 3DS Family
- * Version: 0.8.1
+ * Version: 0.8.3
  */
 
 #define ES_SUBMENU_ITEM_COUNT 4
@@ -29,6 +29,7 @@ typedef enum
     FEATURE_SYSTEM_UPDATES,
     FEATURE_PETS,
     FEATURE_PRESENTS,
+    FEATURE_GAME_FORWARDERS,
     FEATURE_COUNT
 } ES_FeatureID;
 
@@ -177,6 +178,42 @@ static const ES_SubmenuItem es_presents[] =
 };
 
 /* =========================================================
+   GAME FORWARDERS
+   ========================================================= */
+
+static const ES_SubmenuItem es_game_forwarders[] =
+{
+    {
+        "NDS Forwarder",
+        "Launch Nintendo DS games from the game library.",
+        "Planned",
+        0,
+        false
+    },
+    {
+        "GBA Forwarder",
+        "Launch Game Boy Advance games from the game library.",
+        "Planned",
+        0,
+        false
+    },
+    {
+        "GB Forwarder",
+        "Launch original Game Boy games from the game library.",
+        "Planned",
+        0,
+        false
+    },
+    {
+        "GBC Forwarder",
+        "Launch Game Boy Color games from the game library.",
+        "Planned",
+        0,
+        false
+    }
+};
+
+/* =========================================================
    PET CREATOR MENU LABELS
    ========================================================= */
 
@@ -263,6 +300,12 @@ static const ES_Feature es_features[FEATURE_COUNT] =
         "Presents",
         "Create, wrap and manage digital gifts.",
         "Planned", 0, false
+    },
+    {
+        FEATURE_GAME_FORWARDERS,
+        "Game Forwarders",
+        "Launch games from supported retro platforms.",
+        "Planned", 0, false
     }
 };
 
@@ -279,12 +322,13 @@ static const ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
     es_discord,
     es_system_updates,
     es_pets,
-    es_presents
+    es_presents,
+    es_game_forwarders
 };
 
 static const int es_submenu_counts[FEATURE_COUNT] =
 {
-    3, 3, 3, 3, 3, 3, 2, 3
+    3, 3, 3, 3, 3, 3, 2, 3, 4
 };
 
 /* =========================================================
