@@ -1,4 +1,4 @@
-##ifndef THREE_DS_ES_UI_H
+#ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
 #include <3ds.h>
