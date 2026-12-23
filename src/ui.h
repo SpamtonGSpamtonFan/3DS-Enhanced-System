@@ -295,6 +295,12 @@ static inline void ui_submenu_set_enabled(
     if (!es_feature_is_valid(feature_id))
         return;
 
+    if (
+        feature_id == FEATURE_PETS ||
+        feature_id == FEATURE_GAME_FORWARDERS
+    )
+        return;
+
     const ES_SubmenuItem *item =
         es_submenu_get(feature_id, item_id);
 
@@ -302,7 +308,7 @@ static inline void ui_submenu_set_enabled(
         return;
 
     if (
-        item->status != NULL &&
+        item->status == NULL ||
         strcmp(item->status, "Planned") == 0
     )
     {
@@ -319,6 +325,12 @@ static inline void ui_submenu_toggle(
 )
 {
     if (!es_feature_is_valid(feature_id))
+        return;
+
+    if (
+        feature_id == FEATURE_PETS ||
+        feature_id == FEATURE_GAME_FORWARDERS
+    )
         return;
 
     if (
@@ -340,10 +352,29 @@ static inline int ui_submenu_toggle_get_hit(
     int touch_y
 )
 {
+    if (!es_feature_is_valid(feature_id))
+        return -1;
+
+    if (
+        feature_id == FEATURE_PETS ||
+        feature_id == FEATURE_GAME_FORWARDERS
+    )
+        return -1;
+
     int count = es_submenu_count(feature_id);
 
     for (int i = 0; i < count; i++)
     {
+        const ES_SubmenuItem *item =
+            es_submenu_get(feature_id, i);
+
+        if (
+            item == NULL ||
+            item->status == NULL ||
+            strcmp(item->status, "Planned") == 0
+        )
+            continue;
+
         int top =
             UI_SUBMENU_CARD_Y +
             i * UI_SUBMENU_ROW_HEIGHT;
@@ -642,15 +673,26 @@ static void ui_draw_submenu_card(
 
     ui_draw_text(211, y + 18, 0.32f, UI_TEXT, progress_text);
 
-    bool available =
-        item->status != NULL &&
-        strcmp(item->status, "Planned") != 0;
+    /*
+     * Pets and Game Forwarders use navigation entries,
+     * not feature switches.
+     */
 
-    ui_draw_toggle(
-        264, y + 7,
-        ui_submenu_is_enabled(feature_id, item_id),
-        available
-    );
+    if (
+        feature_id != FEATURE_PETS &&
+        feature_id != FEATURE_GAME_FORWARDERS
+    )
+    {
+        bool available =
+            item->status != NULL &&
+            strcmp(item->status, "Planned") != 0;
+
+        ui_draw_toggle(
+            264, y + 7,
+            ui_submenu_is_enabled(feature_id, item_id),
+            available
+        );
+    }
 }
 
 /* =========================================================
