@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
 
 #include "./features.h"
 #include "./pet.h"
@@ -39,6 +40,15 @@
 #define UI_CHANGELOG_VISIBLE_LINES 7
 #define UI_CHANGELOG_LINE_LENGTH 46
 #define UI_CHANGELOG_LINE_HEIGHT 16
+
+/* Pet preview rendering limits. */
+#define UI_PET_PREVIEW_X 166.0f
+#define UI_PET_PREVIEW_Y 94.0f
+#define UI_PET_PREVIEW_WIDTH 130.0f
+#define UI_PET_PREVIEW_HEIGHT 65.0f
+#define UI_PET_PREVIEW_MAX_SOURCE_WIDTH 96
+#define UI_PET_PREVIEW_MAX_SOURCE_HEIGHT 48
+#define UI_PET_PREVIEW_MAX_PIXEL_SIZE 1.5f
 
 /* =========================================================
    GLOBAL UI STATE
@@ -843,62 +853,166 @@ static void ui_draw_changelog(
 }
 
 /* =========================================================
-   TEST PET
+   PET ANIMATION LOOKUP
    ========================================================= */
 
-static void ui_draw_test_pet(
-    float x,
-    float y,
-    ES_PetState state
+static const ES_PetAnimation *ui_pet_get_current_animation(
+    const ES_PetRuntime *runtime
 )
 {
-    static const char *sprite[8] =
+    const ES_Pet *pet;
+
+    if (runtime == NULL || runtime->active_pet == NULL)
+        return NULL;
+
+    pet = runtime->active_pet;
+
+    if (runtime->current_animation == ES_PET_ANIM_IDLE)
     {
-        "..OO....",
-        ".OFFO...",
-        "OFFWWFO.",
-        "OFFEEFO.",
-        ".OFFFO..",
-        "..OFO...",
-        ".O..O...",
-        "OO..OO.."
-    };
+        if (
+            runtime->selected_idle_animation >=
+                pet->idle_animation_count ||
+            runtime->selected_idle_animation >=
+                ES_PET_MAX_IDLE_ANIMATIONS
+        )
+            return NULL;
 
-    const float pixel_size = 4.0f;
+        return &pet->idle_animations[
+            runtime->selected_idle_animation
+        ];
+    }
 
-    u32 outline = C2D_Color32(48, 34, 32, 255);
-    u32 orange = C2D_Color32(235, 133, 55, 255);
-    u32 white = C2D_Color32(255, 235, 205, 255);
-    u32 eyes = C2D_Color32(35, 38, 48, 255);
+    if (runtime->current_animation >= ES_PET_ANIMATION_COUNT)
+        return NULL;
 
-    for (int row = 0; row < 8; row++)
+    return &pet->animations[
+        runtime->current_animation
+    ];
+}
+
+/* =========================================================
+   PET FRAME DRAWING
+   ========================================================= */
+
+/*
+ * Draw the current animation frame.
+ *
+ * Large sprites are sampled at a lower resolution to keep
+ * the number of draw calls manageable on the original 2DS.
+ */
+static bool ui_draw_pet_frame(
+    const ES_PetRuntime *runtime
+)
+{
+    const ES_Pet *pet;
+    const ES_PetAnimation *animation;
+    const ES_PetFrame *frame;
+
+    unsigned int step_x;
+    unsigned int step_y;
+    unsigned int output_width;
+    unsigned int output_height;
+
+    float pixel_size;
+    float draw_width;
+    float draw_height;
+    float draw_x;
+    float draw_y;
+
+    if (runtime == NULL || runtime->active_pet == NULL)
+        return false;
+
+    pet = runtime->active_pet;
+    animation = ui_pet_get_current_animation(runtime);
+
+    if (
+        animation == NULL ||
+        !animation->enabled ||
+        animation->frames == NULL ||
+        animation->frame_count == 0 ||
+        runtime->current_frame >= animation->frame_count ||
+        pet->width == 0 ||
+        pet->height == 0
+    )
+        return false;
+
+    frame = &animation->frames[runtime->current_frame];
+
+    if (frame->pixels == NULL)
+        return false;
+
+    step_x =
+        (pet->width + UI_PET_PREVIEW_MAX_SOURCE_WIDTH - 1) /
+        UI_PET_PREVIEW_MAX_SOURCE_WIDTH;
+
+    step_y =
+        (pet->height + UI_PET_PREVIEW_MAX_SOURCE_HEIGHT - 1) /
+        UI_PET_PREVIEW_MAX_SOURCE_HEIGHT;
+
+    if (step_x < 1)
+        step_x = 1;
+
+    if (step_y < 1)
+        step_y = 1;
+
+    output_width = (pet->width + step_x - 1) / step_x;
+    output_height = (pet->height + step_y - 1) / step_y;
+
+    if (output_width == 0 || output_height == 0)
+        return false;
+
+    pixel_size = UI_PET_PREVIEW_MAX_PIXEL_SIZE;
+
+    if (
+        pixel_size * (float)output_width >
+        UI_PET_PREVIEW_WIDTH
+    )
     {
-        for (int col = 0; col < 8; col++)
+        pixel_size =
+            UI_PET_PREVIEW_WIDTH / (float)output_width;
+    }
+
+    if (
+        pixel_size * (float)output_height >
+        UI_PET_PREVIEW_HEIGHT
+    )
+    {
+        pixel_size =
+            UI_PET_PREVIEW_HEIGHT / (float)output_height;
+    }
+
+    if (pixel_size <= 0.0f)
+        return false;
+
+    draw_width = (float)output_width * pixel_size;
+    draw_height = (float)output_height * pixel_size;
+
+    draw_x = UI_PET_PREVIEW_X +
+        (UI_PET_PREVIEW_WIDTH - draw_width) / 2.0f;
+
+    draw_y = UI_PET_PREVIEW_Y +
+        (UI_PET_PREVIEW_HEIGHT - draw_height) / 2.0f;
+
+    for (unsigned int out_y = 0; out_y < output_height; out_y++)
+    {
+        unsigned int source_y = out_y * step_y;
+
+        for (unsigned int out_x = 0; out_x < output_width; out_x++)
         {
-            char pixel = sprite[row][col];
-            u32 color;
+            unsigned int source_x = out_x * step_x;
 
-            switch (pixel)
-            {
-                case 'O': color = outline; break;
-                case 'F': color = orange; break;
-                case 'W': color = white; break;
-                case 'E': color = eyes; break;
-                default: continue;
-            }
+            size_t pixel_index =
+                (size_t)source_y * pet->width + source_x;
 
-            float offset_y = 0.0f;
+            u32 color = frame->pixels[pixel_index];
 
-            if (
-                state == ES_PET_STATE_WALKING &&
-                row == 7 &&
-                ((int)(osGetTime() / 150) % 2 == 0)
-            )
-                offset_y = -2.0f;
+            /* A zero pixel is treated as transparent. */
+            if (color == 0)
+                continue;
 
             C2D_DrawRectSolid(
-                x + (float)col * pixel_size,
-                y + (float)row * pixel_size + offset_y,
+                draw_x + (float)out_x * pixel_size,
+                draw_y + (float)out_y * pixel_size,
                 0.0f,
                 pixel_size,
                 pixel_size,
@@ -906,6 +1020,8 @@ static void ui_draw_test_pet(
             );
         }
     }
+
+    return true;
 }
 
 /* =========================================================
@@ -930,29 +1046,53 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
 
     switch (runtime->state)
     {
-        case ES_PET_STATE_WALKING: state_text = "Walking"; break;
-        case ES_PET_STATE_IDLE: state_text = "Idle"; break;
-        case ES_PET_STATE_SLEEPING: state_text = "Sleeping"; break;
-        case ES_PET_STATE_REACTING: state_text = "Reacting!"; break;
-        default: state_text = "Standing"; break;
+        case ES_PET_STATE_STANDING:
+            state_text = "Standing";
+            break;
+
+        case ES_PET_STATE_WALKING:
+            state_text = "Walking";
+            break;
+
+        case ES_PET_STATE_IDLE:
+            state_text = "Idle";
+            break;
+
+        case ES_PET_STATE_SLEEPING:
+            state_text = "Sleeping";
+            break;
+
+        case ES_PET_STATE_REACTING:
+            state_text = "Reacting!";
+            break;
+
+        case ES_PET_STATE_WAKING_UP:
+            state_text = "Waking up";
+            break;
+
+        default:
+            state_text = "Unknown";
+            break;
     }
 
     ui_draw_text(24, 112, 0.52f, UI_ACCENT, state_text);
-    ui_draw_text(24, 140, 0.40f, UI_MUTED, "Random movement");
+    ui_draw_text(24, 140, 0.40f, UI_MUTED, "Animation preview");
+
+    if (!ui_draw_pet_frame(runtime))
+    {
+        ui_draw_text(
+            174, 120, 0.35f,
+            UI_MUTED,
+            "No frame available"
+        );
+    }
 
     ui_draw_rounded_panel(12, 178, 296, 2, 1, UI_BORDER);
-
-    ui_draw_test_pet(
-        runtime->position_x,
-        190.0f,
-        runtime->state
-    );
 
     if (runtime->state == ES_PET_STATE_SLEEPING)
     {
         ui_draw_text(
-            runtime->position_x + 24.0f,
-            175, 0.45f,
+            24, 184, 0.45f,
             UI_ACCENT,
             "Z z z"
         );
