@@ -3,7 +3,6 @@
 
 #include <stdlib.h>
 #include <stdint.h>
-#include <stdbool.h>
 
 /*
  * 3DS Enhanced System (3DS-ES)
@@ -59,7 +58,8 @@ static ES_PetAnimation *get_current_animation(
         ];
     }
 
-    if (runtime->current_animation >= ES_PET_ANIMATION_COUNT)
+    if ((int)runtime->current_animation < 0 ||
+        runtime->current_animation >= ES_PET_ANIMATION_COUNT)
         return NULL;
 
     return &pet->animations[
@@ -281,7 +281,7 @@ static void start_idle(
     size_t idle_count;
     size_t selected = 0;
     size_t start_index;
-    size_t attempts;
+    size_t offset;
     bool found = false;
 
     if (runtime == NULL || runtime->active_pet == NULL)
@@ -302,11 +302,11 @@ static void start_idle(
         return;
     }
 
-    start_index = (size_t)(rand() % idle_count);
+    start_index = (size_t)rand() % idle_count;
 
-    for (attempts = 0; attempts < idle_count; attempts++)
+    for (offset = 0; offset < idle_count; offset++)
     {
-        selected = (start_index + attempts) % idle_count;
+        selected = (start_index + offset) % idle_count;
 
         if (animation_is_usable(
             &pet->idle_animations[selected]))
@@ -323,7 +323,6 @@ static void start_idle(
     }
 
     runtime->selected_idle_animation = selected;
-
     runtime->state = ES_PET_STATE_IDLE;
 
     runtime->state_timer = 3.0f +
@@ -413,7 +412,7 @@ void ES_PetRuntime_Init(
     runtime->flipped_vertical = false;
 
     if ((int)pet->walking_type < (int)ES_PET_WALK_GROUND ||
-        (int)pet->walking_type > (int)ES_PET_WALK_HANGING)
+        pet->walking_type > ES_PET_WALK_HANGING)
     {
         pet->walking_type = ES_PET_WALK_GROUND;
     }
