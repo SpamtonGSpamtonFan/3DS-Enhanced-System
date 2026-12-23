@@ -4,7 +4,7 @@
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.8.0
+ * Version: 0.8.1
  */
 
 #include <3ds.h>
