@@ -1,4 +1,4 @@
-#ifndef THREE_DS_ES_UI_H
+##ifndef THREE_DS_ES_UI_H
 #define THREE_DS_ES_UI_H
 
 #include <3ds.h>
@@ -82,6 +82,13 @@ static void ui_draw_text(
 {
     if (message == NULL || ui_text_buffer == NULL)
         return;
+
+    /*
+     * Improve readability of small UI text.
+     * Larger headings and titles remain unchanged.
+     */
+    if (scale <= 0.40f)
+        scale *= 1.10f;
 
     C2D_Text text = {0};
 
