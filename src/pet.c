@@ -3,14 +3,299 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 
 /*
  * 3DS Enhanced System (3DS-ES)
- * Pet Runtime
+ * Pet Creator and Runtime
  *
  * Version: 0.8.3
  * Target: Nintendo 3DS family
  */
+
+/* =========================================================
+   PET CREATION AND MEMORY MANAGEMENT
+   ========================================================= */
+
+bool ES_Pet_Init(
+    ES_Pet *pet,
+    const char *name,
+    uint16_t width,
+    uint16_t height
+)
+{
+    size_t i;
+
+    if (pet == NULL || width == 0 || height == 0)
+        return false;
+
+    if ((size_t)width >
+        SIZE_MAX / (size_t)height / sizeof(uint32_t))
+        return false;
+
+    memset(pet, 0, sizeof(ES_Pet));
+
+    if (name != NULL)
+    {
+        strncpy(
+            pet->name,
+            name,
+            ES_PET_NAME_LENGTH - 1
+        );
+
+        pet->name[ES_PET_NAME_LENGTH - 1] = '\0';
+    }
+
+    pet->width = width;
+    pet->height = height;
+
+    pet->behavior = ES_PET_BEHAVIOR_RANDOM;
+    pet->walking_type = ES_PET_WALK_GROUND;
+
+    pet->walk_speed = 30.0f;
+
+    pet->can_walk = true;
+    pet->can_idle = true;
+    pet->can_sleep = true;
+    pet->can_react_to_touch = true;
+
+    pet->movement.min_walk_seconds = 3;
+    pet->movement.max_walk_seconds = 8;
+
+    pet->movement.min_stand_seconds = 2;
+    pet->movement.max_stand_seconds = 5;
+
+    pet->movement.sleep_after_seconds = 60;
+
+    pet->movement.random_idle_enabled = true;
+
+    for (i = 0; i < ES_PET_ANIMATION_COUNT; i++)
+    {
+        pet->animations[i].fps = 8;
+        pet->animations[i].loop = true;
+        pet->animations[i].enabled = false;
+    }
+
+    for (i = 0; i < ES_PET_MAX_IDLE_ANIMATIONS; i++)
+    {
+        pet->idle_animations[i].fps = 8;
+        pet->idle_animations[i].loop = true;
+        pet->idle_animations[i].enabled = false;
+    }
+
+    return true;
+}
+
+void ES_Pet_Free(ES_Pet *pet)
+{
+    size_t i;
+    size_t j;
+
+    if (pet == NULL)
+        return;
+
+    for (i = 0; i < ES_PET_ANIMATION_COUNT; i++)
+    {
+        ES_PetAnimation *animation =
+            &pet->animations[i];
+
+        if (animation->frames != NULL)
+        {
+            for (j = 0; j < animation->frame_count; j++)
+                free(animation->frames[j].pixels);
+
+            free(animation->frames);
+        }
+    }
+
+    for (i = 0; i < ES_PET_MAX_IDLE_ANIMATIONS; i++)
+    {
+        ES_PetAnimation *animation =
+            &pet->idle_animations[i];
+
+        if (animation->frames != NULL)
+        {
+            for (j = 0; j < animation->frame_count; j++)
+                free(animation->frames[j].pixels);
+
+            free(animation->frames);
+        }
+    }
+
+    memset(pet, 0, sizeof(ES_Pet));
+}
+
+/* =========================================================
+   ANIMATION FRAME MANAGEMENT
+   ========================================================= */
+
+static bool add_frame_to_animation(
+    ES_Pet *pet,
+    ES_PetAnimation *animation,
+    const uint32_t *pixels
+)
+{
+    ES_PetFrame *new_frames;
+    uint32_t *pixel_copy;
+    size_t pixel_count;
+    size_t new_capacity;
+
+    if (pet == NULL ||
+        animation == NULL ||
+        pixels == NULL ||
+        pet->width == 0 ||
+        pet->height == 0)
+        return false;
+
+    pixel_count =
+        (size_t)pet->width * (size_t)pet->height;
+
+    if (pixel_count > SIZE_MAX / sizeof(uint32_t))
+        return false;
+
+    if (animation->frame_count >= SIZE_MAX / sizeof(ES_PetFrame))
+        return false;
+
+    pixel_copy = malloc(
+        pixel_count * sizeof(uint32_t)
+    );
+
+    if (pixel_copy == NULL)
+        return false;
+
+    memcpy(
+        pixel_copy,
+        pixels,
+        pixel_count * sizeof(uint32_t)
+    );
+
+    if (animation->frame_count >= animation->frame_capacity)
+    {
+        if (animation->frame_capacity == 0)
+        {
+            new_capacity = 4;
+        }
+        else
+        {
+            if (animation->frame_capacity >
+                SIZE_MAX / 2)
+            {
+                free(pixel_copy);
+                return false;
+            }
+
+            new_capacity =
+                animation->frame_capacity * 2;
+        }
+
+        if (new_capacity >
+            SIZE_MAX / sizeof(ES_PetFrame))
+        {
+            free(pixel_copy);
+            return false;
+        }
+
+        new_frames = realloc(
+            animation->frames,
+            new_capacity * sizeof(ES_PetFrame)
+        );
+
+        if (new_frames == NULL)
+        {
+            free(pixel_copy);
+            return false;
+        }
+
+        animation->frames = new_frames;
+        animation->frame_capacity = new_capacity;
+    }
+
+    animation->frames[
+        animation->frame_count
+    ].pixels = pixel_copy;
+
+    animation->frame_count++;
+
+    animation->enabled = true;
+
+    return true;
+}
+
+bool ES_Pet_AddAnimationFrame(
+    ES_Pet *pet,
+    ES_PetAnimationType animation,
+    const uint32_t *pixels
+)
+{
+    if (pet == NULL)
+        return false;
+
+    if ((int)animation < 0 ||
+        animation >= ES_PET_ANIMATION_COUNT)
+        return false;
+
+    if (animation == ES_PET_ANIM_IDLE)
+        return false;
+
+    return add_frame_to_animation(
+        pet,
+        &pet->animations[animation],
+        pixels
+    );
+}
+
+bool ES_Pet_AddIdleAnimation(
+    ES_Pet *pet,
+    size_t *idle_index
+)
+{
+    size_t index;
+    ES_PetAnimation *animation;
+
+    if (pet == NULL)
+        return false;
+
+    if (pet->idle_animation_count >=
+        ES_PET_MAX_IDLE_ANIMATIONS)
+        return false;
+
+    index = pet->idle_animation_count;
+
+    animation = &pet->idle_animations[index];
+
+    memset(animation, 0, sizeof(ES_PetAnimation));
+
+    animation->fps = 8;
+    animation->loop = true;
+    animation->enabled = false;
+
+    pet->idle_animation_count++;
+
+    if (idle_index != NULL)
+        *idle_index = index;
+
+    return true;
+}
+
+bool ES_Pet_AddIdleAnimationFrame(
+    ES_Pet *pet,
+    size_t idle_index,
+    const uint32_t *pixels
+)
+{
+    if (pet == NULL)
+        return false;
+
+    if (idle_index >= pet->idle_animation_count ||
+        idle_index >= ES_PET_MAX_IDLE_ANIMATIONS)
+        return false;
+
+    return add_frame_to_animation(
+        pet,
+        &pet->idle_animations[idle_index],
+        pixels
+    );
+}
 
 /* =========================================================
    RANDOM HELPERS
@@ -465,7 +750,6 @@ void ES_PetRuntime_Update(
     runtime->inactivity_seconds =
         (uint32_t)runtime->inactivity_timer;
 
-    /* Sleep after the configured inactivity duration. */
     if (pet->can_sleep &&
         pet->movement.sleep_after_seconds > 0 &&
         runtime->inactivity_timer >=
@@ -481,7 +765,6 @@ void ES_PetRuntime_Update(
     if (runtime->state == ES_PET_STATE_SLEEPING)
         return;
 
-    /* Wakeup animation. */
     if (runtime->state == ES_PET_STATE_WAKING_UP)
     {
         runtime->state_timer -= delta_seconds;
@@ -495,7 +778,6 @@ void ES_PetRuntime_Update(
         return;
     }
 
-    /* Touch reaction. */
     if (runtime->state == ES_PET_STATE_REACTING)
     {
         runtime->state_timer -= delta_seconds;
@@ -509,7 +791,6 @@ void ES_PetRuntime_Update(
         return;
     }
 
-    /* Walking movement. */
     if (runtime->state == ES_PET_STATE_WALKING)
     {
         float direction =
@@ -551,7 +832,6 @@ void ES_PetRuntime_Update(
         return;
     }
 
-    /* Idle animation. */
     if (runtime->state == ES_PET_STATE_IDLE)
     {
         runtime->state_timer -= delta_seconds;
@@ -565,7 +845,6 @@ void ES_PetRuntime_Update(
         return;
     }
 
-    /* Standing behavior. */
     if (runtime->state == ES_PET_STATE_STANDING)
     {
         runtime->state_timer -= delta_seconds;
@@ -618,14 +897,12 @@ void ES_PetRuntime_Touch(
     runtime->inactivity_timer = 0.0f;
     runtime->inactivity_seconds = 0;
 
-    /* Wake sleeping pets. */
     if (runtime->state == ES_PET_STATE_SLEEPING)
     {
         start_waking_up(runtime);
         return;
     }
 
-    /* Touch reaction. */
     if (pet->can_react_to_touch)
     {
         runtime->state = ES_PET_STATE_REACTING;
