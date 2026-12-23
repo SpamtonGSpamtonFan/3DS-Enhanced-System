@@ -1,3 +1,4 @@
+
 /*
  * 3DS Enhanced System (3DS-ES)
  * Main Application
@@ -14,6 +15,7 @@
 #include "todo.h"
 #include "changelog.h"
 #include "features.h"
+#include "pet.h"
 
 /* =========================================================
    GENERAL SETTINGS
@@ -31,6 +33,13 @@
 
 #define NESTED_MENU_FIRST_Y 53
 #define NESTED_MENU_ITEM_HEIGHT 36
+
+#define PET_SCREEN_WIDTH 320
+#define PET_SCREEN_HEIGHT 240
+#define PET_DEFAULT_WIDTH 32
+#define PET_DEFAULT_HEIGHT 32
+
+#define PET_UPDATE_DELTA (1.0f / 60.0f)
 
 /* =========================================================
    APP SCREENS
@@ -50,7 +59,8 @@ typedef enum
     SCREEN_PET_SLEEP_SETTINGS,
     SCREEN_PET_SPRITE_EDITOR,
     SCREEN_PET_LIBRARY,
-    SCREEN_PET_SAVE
+    SCREEN_PET_SAVE,
+    SCREEN_PET_PREVIEW
 
 } AppScreen;
 
@@ -76,7 +86,18 @@ static int selected_pet_animation = 0;
 
 static bool ui_dirty = true;
 
-/* Touch state */
+/* =========================================================
+   PET SYSTEM
+   ========================================================= */
+
+static ES_Pet active_pet;
+static ES_PetRuntime pet_runtime;
+
+static bool pet_initialized = false;
+
+/* =========================================================
+   TOUCH STATE
+   ========================================================= */
 
 static bool touch_active = false;
 static bool touch_moved = false;
@@ -84,6 +105,82 @@ static bool touch_moved = false;
 static int touch_start_x = 0;
 static int touch_start_y = 0;
 static int touch_last_y = 0;
+
+/* =========================================================
+   PET INITIALIZATION AND UPDATE
+   ========================================================= */
+
+static bool initialize_pet_system(void)
+{
+    if (!ES_Pet_Init(
+        &active_pet,
+        "My Pet",
+        PET_DEFAULT_WIDTH,
+        PET_DEFAULT_HEIGHT
+    ))
+    {
+        return false;
+    }
+
+    ES_PetRuntime_Init(
+        &pet_runtime,
+        &active_pet
+    );
+
+    ui_set_pet_walking_type(
+        active_pet.walking_type
+    );
+
+    pet_initialized = true;
+
+    return true;
+}
+
+static void update_pet_system(void)
+{
+    if (!pet_initialized)
+        return;
+
+    ES_PetRuntime_Update(
+        &pet_runtime,
+        PET_UPDATE_DELTA,
+        (float)PET_SCREEN_WIDTH
+    );
+
+    switch (active_pet.walking_type)
+    {
+        case ES_PET_WALK_GROUND:
+            pet_runtime.position_y =
+                (float)PET_SCREEN_HEIGHT -
+                (float)active_pet.height;
+            break;
+
+        case ES_PET_WALK_CEILING:
+        case ES_PET_WALK_HANGING:
+            pet_runtime.position_y = 0.0f;
+            break;
+
+        default:
+            active_pet.walking_type = ES_PET_WALK_GROUND;
+            pet_runtime.position_y =
+                (float)PET_SCREEN_HEIGHT -
+                (float)active_pet.height;
+            break;
+    }
+
+    if (current_screen == SCREEN_PET_PREVIEW)
+        ui_dirty = true;
+}
+
+static void cleanup_pet_system(void)
+{
+    if (!pet_initialized)
+        return;
+
+    ES_Pet_Free(&active_pet);
+
+    pet_initialized = false;
+}
 
 /* =========================================================
    MAIN MENU SCROLLING
@@ -425,6 +522,16 @@ static void open_pet_library(void)
     ui_dirty = true;
 }
 
+static void open_pet_preview(void)
+{
+    if (!pet_initialized)
+        return;
+
+    current_screen = SCREEN_PET_PREVIEW;
+
+    ui_dirty = true;
+}
+
 static void open_selected_pet_section(void)
 {
     switch (nested_selected)
@@ -476,6 +583,14 @@ static void open_selected_pet_setting(void)
 
         case 1:
             nested_selected = 0;
+
+            if (pet_initialized)
+            {
+                ui_set_pet_walking_type(
+                    active_pet.walking_type
+                );
+            }
+
             current_screen = SCREEN_PET_WALKING_TYPES;
             break;
 
@@ -511,6 +626,10 @@ static void return_from_pet_screen(void)
         case SCREEN_PET_SPRITE_EDITOR:
             current_screen = SCREEN_PET_ANIMATIONS;
             nested_selected = selected_pet_animation;
+            break;
+
+        case SCREEN_PET_PREVIEW:
+            current_screen = SCREEN_PET_CREATOR;
             break;
 
         default:
@@ -676,6 +795,9 @@ static void handle_pet_creator_input(u32 keys)
     if (keys & KEY_A)
         open_selected_pet_section();
 
+    if (keys & KEY_Y)
+        open_pet_preview();
+
     if (keys & KEY_B)
         return_from_pet_screen();
 }
@@ -720,7 +842,24 @@ static void handle_pet_walking_types_input(u32 keys)
 
     if (keys & KEY_A)
     {
-        ui_set_pet_walking_type(nested_selected);
+        if (pet_initialized)
+        {
+            if (
+                nested_selected >= ES_PET_WALK_GROUND &&
+                nested_selected <= ES_PET_WALK_HANGING
+            )
+            {
+                active_pet.walking_type =
+                    (ES_PetWalkingType)nested_selected;
+
+                ui_set_pet_walking_type(
+                    active_pet.walking_type
+                );
+
+                pet_runtime.position_x = 0.0f;
+            }
+        }
+
         ui_dirty = true;
     }
 
@@ -732,7 +871,7 @@ static void handle_pet_library_input(u32 keys)
 {
     /*
      * Pet selection and deletion will be implemented
-     * after the pet storage system is available.
+     * together with persistent pet storage.
      */
 
     if (keys & KEY_B)
@@ -757,6 +896,12 @@ static void handle_pet_editor_input(u32 keys)
      * will be connected in a later implementation step.
      */
 
+    if (keys & KEY_B)
+        return_from_pet_screen();
+}
+
+static void handle_pet_preview_input(u32 keys)
+{
     if (keys & KEY_B)
         return_from_pet_screen();
 }
@@ -874,6 +1019,10 @@ static void handle_screen_input(u32 keys)
         case SCREEN_PET_SPRITE_EDITOR:
         case SCREEN_PET_SLEEP_SETTINGS:
             handle_pet_editor_input(keys);
+            break;
+
+        case SCREEN_PET_PREVIEW:
+            handle_pet_preview_input(keys);
             break;
 
         default:
@@ -996,7 +1145,28 @@ static void handle_menu_touch(
             int x = touch_start_x;
             int y = touch_start_y;
 
-            if (x >= 10 && x <= 310)
+            if (current_screen == SCREEN_PET_PREVIEW)
+            {
+                /*
+                 * Pet preview interaction area.
+                 * The pet is currently displayed in
+                 * the preview panel on the bottom screen.
+                 */
+
+                if (
+                    pet_initialized &&
+                    x >= 160 && x <= 305 &&
+                    y >= 90 && y <= 165
+                )
+                {
+                    ES_PetRuntime_Touch(
+                        &pet_runtime
+                    );
+
+                    ui_dirty = true;
+                }
+            }
+            else if (x >= 10 && x <= 310)
             {
                 if (current_screen == SCREEN_MAIN_MENU)
                 {
@@ -1162,6 +1332,16 @@ static void render_current_screen(void)
             ui_render_pet_sleep_settings();
             break;
 
+        case SCREEN_PET_PREVIEW:
+            if (pet_initialized)
+            {
+                ui_render_pet_preview(
+                    FEATURE_PETS,
+                    &pet_runtime
+                );
+            }
+            break;
+
         default:
             ui_render(
                 selected_item,
@@ -1191,6 +1371,8 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    initialize_pet_system();
+
     while (aptMainLoop())
     {
         hidScanInput();
@@ -1214,6 +1396,8 @@ int main(int argc, char *argv[])
             selected_submenu
         );
 
+        update_pet_system();
+
         if (ui_dirty)
         {
             render_current_screen();
@@ -1222,6 +1406,8 @@ int main(int argc, char *argv[])
 
         gspWaitForVBlank();
     }
+
+    cleanup_pet_system();
 
     ui_exit();
 
