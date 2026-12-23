@@ -308,10 +308,10 @@ static inline void ui_submenu_set_enabled(
     if (item == NULL)
         return;
 
-    if (
-        item->status == NULL ||
-        strcmp(item->status, "Planned") == 0
-    )
+    int progress =
+        es_submenu_get_progress(feature_id, item_id);
+
+    if (progress <= 0)
     {
         ui_submenu_enabled[feature_id][item_id] = false;
         return;
@@ -366,14 +366,10 @@ static inline int ui_submenu_toggle_get_hit(
 
     for (int i = 0; i < count; i++)
     {
-        const ES_SubmenuItem *item =
-            es_submenu_get(feature_id, i);
+        int progress =
+            es_submenu_get_progress(feature_id, i);
 
-        if (
-            item == NULL ||
-            item->status == NULL ||
-            strcmp(item->status, "Planned") == 0
-        )
+        if (progress <= 0)
             continue;
 
         int top =
@@ -574,13 +570,16 @@ static void ui_draw_feature_card(
         feature->name
     );
 
+    int progress = es_feature_get_progress(feature_id);
+
+    const char *status =
+        es_progress_get_status(progress);
+
     ui_draw_text(
         23, y + 19, 0.35f,
-        ui_get_status_color(feature->status),
-        ui_get_status_text(feature->status)
+        ui_get_status_color(status),
+        ui_get_status_text(status)
     );
-
-    int progress = es_feature_get_progress(feature_id);
 
     ui_draw_progress_bar(174, y + 23, 92, 5, progress);
 
@@ -611,8 +610,6 @@ static void ui_draw_main_menu(
 
         ui_draw_feature_card(feature_id, row, selected);
     }
-
-    /* Adjusted footer position */
 
     ui_draw_rounded_panel(12, 210, 296, 2, 1, UI_BORDER);
     ui_draw_text(16, 214, 0.36f, UI_MUTED, "A: Open | Y: To-Do");
@@ -651,6 +648,12 @@ static void ui_draw_submenu_card(
     if (is_selected)
         ui_draw_rounded_panel(12, y + 5, 4, 23, 2, UI_ACCENT);
 
+    int progress =
+        es_submenu_get_progress(feature_id, item_id);
+
+    const char *status =
+        es_progress_get_status(progress);
+
     ui_draw_text(
         25, y + 2, 0.42f,
         is_selected ? UI_ACCENT : UI_TEXT,
@@ -659,12 +662,9 @@ static void ui_draw_submenu_card(
 
     ui_draw_text(
         25, y + 17, 0.33f,
-        ui_get_status_color(item->status),
-        ui_get_status_text(item->status)
+        ui_get_status_color(status),
+        ui_get_status_text(status)
     );
-
-    int progress =
-        es_submenu_get_progress(feature_id, item_id);
 
     ui_draw_progress_bar(132, y + 24, 75, 4, progress);
 
@@ -684,9 +684,7 @@ static void ui_draw_submenu_card(
         feature_id != FEATURE_GAME_FORWARDERS
     )
     {
-        bool available =
-            item->status != NULL &&
-            strcmp(item->status, "Planned") != 0;
+        bool available = progress > 0;
 
         ui_draw_toggle(
             264, y + 7,
@@ -1416,8 +1414,6 @@ static void ui_draw_pet_animations(int selected)
         return;
     }
 
-    /* Keep selection inside the available animation range. */
-
     if (selected < 0)
         selected = 0;
 
@@ -1615,7 +1611,8 @@ static void ui_draw_pet_sprite_editor(int selected_animation)
     );
 
     ui_draw_rounded_panel(
-        85, 91, 150, 58, 4,
+        85, 91, 150, 58,
+        4,
         C2D_Color32(16, 29, 45, 255)
     );
 
@@ -1624,8 +1621,6 @@ static void ui_draw_pet_sprite_editor(int selected_animation)
         UI_MUTED,
         "Editor coming next"
     );
-
-    /* Repositioned editing tool labels. */
 
     ui_draw_text(
         16, 170, 0.36f,
@@ -1669,8 +1664,6 @@ static void ui_draw_pet_sleep_settings(void)
         UI_ACCENT,
         "Sleep timer configuration"
     );
-
-    /* Split the explanation into shorter lines. */
 
     ui_draw_text(
         24, 104, 0.40f,
