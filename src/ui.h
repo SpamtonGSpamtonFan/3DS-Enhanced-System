@@ -1267,7 +1267,7 @@ static inline void ui_set_pet_walking_type(int type)
 {
     if (
         type < ES_PET_WALK_GROUND ||
-        type >= ES_PET_WALK_TYPE_COUNT
+        type >= ES_PET_WALKING_TYPE_COUNT
     )
         return;
 
