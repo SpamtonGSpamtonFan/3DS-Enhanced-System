@@ -8,11 +8,11 @@
  * 3DS Enhanced System (3DS-ES)
  * Changelog Data
  *
- * Contains nine documented development versions.
+ * Contains ten documented development versions.
  * Target: Nintendo 3DS family
  */
 
-#define ES_CHANGELOG_VERSION_COUNT 9
+#define ES_CHANGELOG_VERSION_COUNT 10
 
 typedef struct
 {
@@ -237,6 +237,41 @@ static const ES_ChangelogEntry es_changelog[ES_CHANGELOG_VERSION_COUNT] =
         "- Source changes have been prepared.\n"
         "- A successful complete build is still required.\n"
         "- On-device rendering and performance have not yet been verified."
+    },
+    {
+        "0.8.2",
+        "23 December 2026",
+        "Pet Creator Menu Restructure",
+        "Introduces a nested Pet Creator menu with separate animation and settings sections.",
+        "PET CREATOR STRUCTURE\n"
+        "- Reorganized Pet Creator into three sections:\n"
+        "  Animations, Pet Settings and Save Pet.\n"
+        "- Added a dedicated animation selection menu.\n"
+        "- Added entries for Sleep, Walk, Stand, Idle,\n"
+        "  Wakeup and Clicked On animations.\n"
+        "- Planned support for up to five separate Idle animations.\n"
+        "\n"
+        "PET SETTINGS\n"
+        "- Added a separate Pet Settings menu.\n"
+        "- Added Time Before Falling Asleep.\n"
+        "- Added Walking Type with Ground, Ceiling and Hanging options.\n"
+        "\n"
+        "USER INTERFACE AND NAVIGATION\n"
+        "- Added dedicated UI views for the new Pet Creator sections.\n"
+        "- Added nested navigation between the pet menus.\n"
+        "- Added placeholder views for the Pet Library,\n"
+        "  Save Pet, Sprite Editor and sleep settings.\n"
+        "\n"
+        "IMPLEMENTATION STATUS\n"
+        "- Menu structure and navigation have been prepared.\n"
+        "- Actual sprite editing and transformation operations\n"
+        "  are not yet implemented.\n"
+        "- Persistent pet saving, selection and deletion\n"
+        "  are not yet implemented.\n"
+        "- Walking behavior settings are not yet connected\n"
+        "  to the pet runtime.\n"
+        "- A successful complete build and on-device test\n"
+        "  are still required."
     }
 };
 
