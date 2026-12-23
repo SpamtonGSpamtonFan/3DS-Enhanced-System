@@ -1,10 +1,9 @@
-
 /*
  * 3DS Enhanced System (3DS-ES)
  * Main Application
  *
  * Target: Original Nintendo 2DS
- * Version: 0.8.2
+ * Version: 0.8.3
  */
 
 #include <3ds.h>
@@ -719,10 +718,11 @@ static void handle_pet_walking_types_input(u32 keys)
     if (keys & KEY_DOWN)
         move_nested_selection(1);
 
-    /*
-     * Walking type selection will be connected
-     * to the active pet settings in a later step.
-     */
+    if (keys & KEY_A)
+    {
+        ui_set_pet_walking_type(nested_selected);
+        ui_dirty = true;
+    }
 
     if (keys & KEY_B)
         return_from_pet_screen();
