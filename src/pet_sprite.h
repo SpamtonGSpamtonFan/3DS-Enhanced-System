@@ -28,7 +28,6 @@
 #define ES_PET_COLOR_LIGHT   C2D_Color32(105, 245, 225, 255)
 #define ES_PET_COLOR_DARK    C2D_Color32(20, 145, 145, 255)
 #define ES_PET_COLOR_FACE    C2D_Color32(12, 35, 48, 255)
-#define ES_PET_COLOR_WHITE   C2D_Color32(245, 255, 255, 255)
 
 /* Animation poses */
 
@@ -229,8 +228,6 @@ static inline void ES_PetSprite_DrawFace(
 {
     if (pose == ES_PET_SPRITE_SLEEP)
     {
-        /* Closed eyes */
-
         ES_PetSprite_Rect(
             pixels, 12, 14, 3, 1,
             ES_PET_COLOR_FACE
@@ -240,8 +237,6 @@ static inline void ES_PetSprite_DrawFace(
             pixels, 18, 14, 3, 1,
             ES_PET_COLOR_FACE
         );
-
-        /* Sleeping mouth */
 
         ES_PetSprite_SetPixel(
             pixels, 16, 17,
@@ -253,8 +248,6 @@ static inline void ES_PetSprite_DrawFace(
 
     if (pose == ES_PET_SPRITE_REACT)
     {
-        /* Surprised expression */
-
         ES_PetSprite_Rect(
             pixels, 12, 13, 2, 3,
             ES_PET_COLOR_FACE
@@ -275,8 +268,6 @@ static inline void ES_PetSprite_DrawFace(
 
     if (pose == ES_PET_SPRITE_WAKE)
     {
-        /* Wide awake eyes */
-
         ES_PetSprite_Rect(
             pixels, 12, 12, 3, 4,
             ES_PET_COLOR_FACE
@@ -297,8 +288,6 @@ static inline void ES_PetSprite_DrawFace(
 
     if (pose == ES_PET_SPRITE_IDLE)
     {
-        /* Blinking */
-
         ES_PetSprite_Rect(
             pixels, 12, 14, 3, 1,
             ES_PET_COLOR_FACE
@@ -311,8 +300,6 @@ static inline void ES_PetSprite_DrawFace(
     }
     else
     {
-        /* Normal eyes */
-
         ES_PetSprite_Rect(
             pixels, 12, 13, 2, 3,
             ES_PET_COLOR_FACE
@@ -358,8 +345,18 @@ static inline void ES_PetSprite_Build(
         sizeof(uint32_t) * ES_PET_SPRITE_PIXELS
     );
 
-    ES_PetSprite_DrawLimbs(pixels, pose);
+    /*
+     * Draw order:
+     * 1. Body
+     * 2. Arms and legs
+     * 3. Face
+     *
+     * This keeps the limbs visible
+     * in front of the body.
+     */
+
     ES_PetSprite_DrawBody(pixels);
+    ES_PetSprite_DrawLimbs(pixels, pose);
     ES_PetSprite_DrawFace(pixels, pose);
 }
 
