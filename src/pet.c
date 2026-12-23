@@ -1,4 +1,3 @@
-
 #include "pet.h"
 
 #include <stdlib.h>
@@ -12,6 +11,8 @@
  * Version: 0.8.3
  * Target: Nintendo 3DS family
  */
+
+#define ES_PET_SCREEN_HEIGHT 240.0f
 
 /* =========================================================
    PET CREATION AND MEMORY MANAGEMENT
@@ -177,8 +178,7 @@ static bool add_frame_to_animation(
         }
         else
         {
-            if (animation->frame_capacity >
-                SIZE_MAX / 2)
+            if (animation->frame_capacity > SIZE_MAX / 2)
             {
                 free(pixel_copy);
                 return false;
@@ -188,8 +188,7 @@ static bool add_frame_to_animation(
                 animation->frame_capacity * 2;
         }
 
-        if (new_capacity >
-            SIZE_MAX / sizeof(ES_PetFrame))
+        if (new_capacity > SIZE_MAX / sizeof(ES_PetFrame))
         {
             free(pixel_copy);
             return false;
@@ -486,19 +485,30 @@ static void update_attachment_position(
     switch (pet->walking_type)
     {
         case ES_PET_WALK_GROUND:
+            runtime->position_y =
+                ES_PET_SCREEN_HEIGHT - (float)pet->height;
+
             runtime->rotated_180 = false;
             break;
 
         case ES_PET_WALK_CEILING:
+            runtime->position_y = 0.0f;
+
             runtime->rotated_180 = false;
             break;
 
         case ES_PET_WALK_HANGING:
+            runtime->position_y = 0.0f;
+
             runtime->rotated_180 = true;
             break;
 
         default:
             pet->walking_type = ES_PET_WALK_GROUND;
+
+            runtime->position_y =
+                ES_PET_SCREEN_HEIGHT - (float)pet->height;
+
             runtime->rotated_180 = false;
             break;
     }
@@ -708,6 +718,8 @@ void ES_PetRuntime_Init(
         pet->idle_animation_count =
             ES_PET_MAX_IDLE_ANIMATIONS;
     }
+
+    update_attachment_position(runtime, 320.0f);
 
     start_standing(runtime);
 }
