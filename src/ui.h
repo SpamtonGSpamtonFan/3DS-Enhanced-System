@@ -41,7 +41,6 @@
 #define UI_CHANGELOG_LINE_LENGTH 46
 #define UI_CHANGELOG_LINE_HEIGHT 16
 
-/* Pet preview rendering limits. */
 #define UI_PET_PREVIEW_X 166.0f
 #define UI_PET_PREVIEW_Y 94.0f
 #define UI_PET_PREVIEW_WIDTH 130.0f
@@ -49,6 +48,10 @@
 #define UI_PET_PREVIEW_MAX_SOURCE_WIDTH 96
 #define UI_PET_PREVIEW_MAX_SOURCE_HEIGHT 48
 #define UI_PET_PREVIEW_MAX_PIXEL_SIZE 1.5f
+
+#define UI_NESTED_MENU_Y 53
+#define UI_NESTED_MENU_ROW_HEIGHT 36
+#define UI_NESTED_MENU_ROW_HEIGHT_CARD 33
 
 /* =========================================================
    GLOBAL UI STATE
@@ -678,7 +681,7 @@ static void ui_draw_feature(int selected)
 }
 
 /* =========================================================
-   CHANGELOG: VERSION LOOKUP
+   CHANGELOG
    ========================================================= */
 
 static const ES_ChangelogEntry *ui_changelog_get(int index)
@@ -690,10 +693,6 @@ static const ES_ChangelogEntry *ui_changelog_get(int index)
 
     return es_changelog_get(count - 1 - index);
 }
-
-/* =========================================================
-   CHANGELOG: TOP SCREEN
-   ========================================================= */
 
 static void ui_draw_changelog_top(int version_index)
 {
@@ -727,10 +726,6 @@ static void ui_draw_changelog_top(int version_index)
         "Nintendo 2DS | Development Archive"
     );
 }
-
-/* =========================================================
-   CHANGELOG: DETAIL LINE RENDERING
-   ========================================================= */
 
 static int ui_changelog_draw_wrapped(
     const char *source,
@@ -793,10 +788,6 @@ static int ui_changelog_draw_wrapped(
 
     return logical_line;
 }
-
-/* =========================================================
-   CHANGELOG: BOTTOM SCREEN
-   ========================================================= */
 
 static void ui_draw_changelog(
     int version_index,
@@ -894,12 +885,6 @@ static const ES_PetAnimation *ui_pet_get_current_animation(
    PET FRAME DRAWING
    ========================================================= */
 
-/*
- * Draw the current animation frame.
- *
- * Large sprites are sampled at a lower resolution to keep
- * the number of draw calls manageable on the original 2DS.
- */
 static bool ui_draw_pet_frame(
     const ES_PetRuntime *runtime
 )
@@ -967,19 +952,13 @@ static bool ui_draw_pet_frame(
         pixel_size * (float)output_width >
         UI_PET_PREVIEW_WIDTH
     )
-    {
-        pixel_size =
-            UI_PET_PREVIEW_WIDTH / (float)output_width;
-    }
+        pixel_size = UI_PET_PREVIEW_WIDTH / (float)output_width;
 
     if (
         pixel_size * (float)output_height >
         UI_PET_PREVIEW_HEIGHT
     )
-    {
-        pixel_size =
-            UI_PET_PREVIEW_HEIGHT / (float)output_height;
-    }
+        pixel_size = UI_PET_PREVIEW_HEIGHT / (float)output_height;
 
     if (pixel_size <= 0.0f)
         return false;
@@ -1006,7 +985,6 @@ static bool ui_draw_pet_frame(
 
             u32 color = frame->pixels[pixel_index];
 
-            /* A zero pixel is treated as transparent. */
             if (color == 0)
                 continue;
 
@@ -1090,15 +1068,322 @@ static void ui_draw_pet_preview(ES_PetRuntime *runtime)
     ui_draw_rounded_panel(12, 178, 296, 2, 1, UI_BORDER);
 
     if (runtime->state == ES_PET_STATE_SLEEPING)
-    {
+        ui_draw_text(24, 184, 0.45f, UI_ACCENT, "Z z z");
+
+    ui_draw_text(12, 220, 0.38f, UI_TEXT, "Touch pet: Wake / React");
+}
+
+/* =========================================================
+   PET MENU HELPERS
+   ========================================================= */
+
+static void ui_draw_pet_screen_header(
+    const char *title,
+    const char *subtitle
+)
+{
+    C2D_TargetClear(ui_bottom_target, UI_BACKGROUND);
+    C2D_SceneBegin(ui_bottom_target);
+
+    ui_draw_text(16, 7, 0.58f, UI_ACCENT, title);
+
+    if (subtitle != NULL)
+        ui_draw_text(16, 30, 0.39f, UI_MUTED, subtitle);
+}
+
+static void ui_draw_pet_menu_item(
+    int row,
+    int selected,
+    const char *name,
+    const char *description
+)
+{
+    float y =
+        UI_NESTED_MENU_Y +
+        (float)row * UI_NESTED_MENU_ROW_HEIGHT;
+
+    bool active = row == selected;
+
+    ui_draw_rounded_panel(
+        12, y,
+        296, UI_NESTED_MENU_ROW_HEIGHT_CARD,
+        6,
+        active ? UI_PANEL_ALT : UI_PANEL
+    );
+
+    if (active)
+        ui_draw_rounded_panel(
+            12, y + 5, 4, 23, 2, UI_ACCENT
+        );
+
+    ui_draw_text(
+        25, y + 2, 0.40f,
+        active ? UI_ACCENT : UI_TEXT,
+        name
+    );
+
+    if (description != NULL)
         ui_draw_text(
-            24, 184, 0.45f,
-            UI_ACCENT,
-            "Z z z"
+            25, y + 17, 0.28f,
+            UI_MUTED,
+            description
+        );
+}
+
+static void ui_draw_pet_footer(const char *message)
+{
+    ui_draw_rounded_panel(12, 210, 296, 2, 1, UI_BORDER);
+
+    ui_draw_text(
+        16, 220, 0.34f,
+        UI_MUTED,
+        message != NULL ? message : "A: Select | B: Back"
+    );
+}
+
+static void ui_draw_pet_information(
+    const char *title,
+    const char *message,
+    const char *detail
+)
+{
+    ui_draw_pet_screen_header(title, NULL);
+
+    ui_draw_rounded_panel(12, 57, 296, 112, 8, UI_PANEL);
+
+    ui_draw_text(24, 72, 0.48f, UI_ACCENT, message);
+
+    if (detail != NULL)
+        ui_draw_text(24, 104, 0.37f, UI_MUTED, detail);
+
+    ui_draw_pet_footer("B: Back");
+}
+
+/* =========================================================
+   PET CREATOR MENU
+   ========================================================= */
+
+static void ui_draw_pet_creator(int selected)
+{
+    ui_draw_pet_screen_header(
+        "PET CREATOR",
+        "Create and configure your own pet"
+    );
+
+    for (int i = 0; i < es_pet_creator_section_count(); i++)
+    {
+        const char *name = es_pet_creator_section_get(i);
+
+        const char *description = "";
+
+        if (i == ES_PET_CREATOR_ANIMATIONS)
+            description = "Create the pet's animations";
+        else if (i == ES_PET_CREATOR_SETTINGS)
+            description = "Configure pet behaviour";
+        else if (i == ES_PET_CREATOR_SAVE)
+            description = "Save your finished pet";
+
+        ui_draw_pet_menu_item(
+            i, selected,
+            name != NULL ? name : "Unknown",
+            description
         );
     }
 
-    ui_draw_text(12, 220, 0.38f, UI_TEXT, "Touch pet: Wake / React");
+    ui_draw_pet_footer("A: Open | B: Back");
+}
+
+/* =========================================================
+   PET ANIMATIONS MENU
+   ========================================================= */
+
+static void ui_draw_pet_animations(int selected)
+{
+    ui_draw_pet_screen_header(
+        "PET ANIMATIONS",
+        "Choose an animation to edit"
+    );
+
+    for (int i = 0; i < es_pet_creator_animation_count(); i++)
+    {
+        const char *name = es_pet_creator_animation_get(i);
+
+        const char *description = "";
+
+        if (i == ES_PET_ANIM_IDLE)
+            description = "Up to 5 different idle animations";
+        else
+            description = "Open sprite editor";
+
+        ui_draw_pet_menu_item(
+            i, selected,
+            name != NULL ? name : "Unknown",
+            description
+        );
+    }
+
+    ui_draw_pet_footer("A: Edit animation | B: Back");
+}
+
+/* =========================================================
+   PET SETTINGS MENU
+   ========================================================= */
+
+static void ui_draw_pet_settings(int selected)
+{
+    ui_draw_pet_screen_header(
+        "PET SETTINGS",
+        "Configure how your pet behaves"
+    );
+
+    for (int i = 0; i < es_pet_creator_settings_count(); i++)
+    {
+        const char *name = es_pet_creator_setting_get(i);
+
+        const char *description = "";
+
+        if (i == 0)
+            description = "Set when the pet falls asleep";
+        else if (i == 1)
+            description = "Choose where the pet can walk";
+
+        ui_draw_pet_menu_item(
+            i, selected,
+            name != NULL ? name : "Unknown",
+            description
+        );
+    }
+
+    ui_draw_pet_footer("A: Open setting | B: Back");
+}
+
+/* =========================================================
+   PET WALKING TYPES
+   ========================================================= */
+
+static void ui_draw_pet_walking_types(int selected)
+{
+    ui_draw_pet_screen_header(
+        "WALKING TYPE",
+        "Choose where your pet moves"
+    );
+
+    for (int i = 0; i < es_pet_walking_type_count(); i++)
+    {
+        const char *name = es_pet_walking_type_get(i);
+
+        const char *description = "";
+
+        if (i == ES_PET_WALK_GROUND)
+            description = "Moves along the bottom edge";
+        else if (i == ES_PET_WALK_CEILING)
+            description = "Moves along the upper edge";
+        else if (i == ES_PET_WALK_HANGING)
+            description = "Hangs upside down from the ceiling";
+
+        ui_draw_pet_menu_item(
+            i, selected,
+            name != NULL ? name : "Unknown",
+            description
+        );
+    }
+
+    ui_draw_pet_footer("A: Select walking type | B: Back");
+}
+
+/* =========================================================
+   PET LIBRARY
+   ========================================================= */
+
+static void ui_draw_pet_library(int selected)
+{
+    (void)selected;
+
+    ui_draw_pet_information(
+        "PET LIBRARY",
+        "No saved pets yet",
+        "Pet storage and pet selection are not implemented yet."
+    );
+}
+
+/* =========================================================
+   SAVE PET
+   ========================================================= */
+
+static void ui_draw_pet_save(void)
+{
+    ui_draw_pet_information(
+        "SAVE PET",
+        "Pet saving is not available yet",
+        "Pet storage will be added in a later development step."
+    );
+}
+
+/* =========================================================
+   PET SPRITE EDITOR
+   ========================================================= */
+
+static void ui_draw_pet_sprite_editor(int selected_animation)
+{
+    const char *animation_name =
+        es_pet_creator_animation_get(selected_animation);
+
+    ui_draw_pet_screen_header(
+        "SPRITE EDITOR",
+        animation_name != NULL ? animation_name : "Pet animation"
+    );
+
+    ui_draw_rounded_panel(12, 55, 296, 112, 8, UI_PANEL);
+
+    ui_draw_text(
+        24, 69, 0.46f,
+        UI_ACCENT,
+        "ANIMATION CANVAS"
+    );
+
+    ui_draw_rounded_panel(
+        85, 91, 150, 58, 4,
+        C2D_Color32(16, 29, 45, 255)
+    );
+
+    ui_draw_text(
+        105, 110, 0.38f,
+        UI_MUTED,
+        "Editor coming next"
+    );
+
+    ui_draw_text(
+        16, 177, 0.34f,
+        UI_TEXT,
+        "Planned editing tools:"
+    );
+
+    ui_draw_text(
+        20, 192, 0.31f,
+        UI_MUTED,
+        "Rotate 90 / 180 degrees"
+    );
+
+    ui_draw_text(
+        20, 204, 0.31f,
+        UI_MUTED,
+        "Flip horizontal / vertical"
+    );
+
+    ui_draw_pet_footer("B: Back");
+}
+
+/* =========================================================
+   PET SLEEP SETTINGS
+   ========================================================= */
+
+static void ui_draw_pet_sleep_settings(void)
+{
+    ui_draw_pet_information(
+        "SLEEP SETTINGS",
+        "Sleep timer configuration",
+        "The time before your pet falls asleep can be configured here later."
+    );
 }
 
 /* =========================================================
@@ -1242,7 +1527,7 @@ static inline void ui_render_pet_preview(
         return;
 
     if (!es_feature_is_valid(selected))
-        selected = FEATURE_PET_CREATOR;
+        selected = FEATURE_PETS;
 
     C2D_TextBufClear(ui_text_buffer);
 
@@ -1250,6 +1535,122 @@ static inline void ui_render_pet_preview(
 
     ui_draw_top(selected, true);
     ui_draw_pet_preview(runtime);
+
+    C3D_FrameEnd(0);
+}
+
+/* =========================================================
+   PET SCREEN RENDER FUNCTIONS
+   ========================================================= */
+
+static inline void ui_render_pet_creator(int selected)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_creator(selected);
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_animations(int selected)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_animations(selected);
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_settings(int selected)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_settings(selected);
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_walking_types(int selected)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_walking_types(selected);
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_library(int selected)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_library(selected);
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_save(void)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_save();
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_sprite_editor(int selected_animation)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_sprite_editor(selected_animation);
+
+    C3D_FrameEnd(0);
+}
+
+static inline void ui_render_pet_sleep_settings(void)
+{
+    if (!ui_initialized)
+        return;
+
+    C2D_TextBufClear(ui_text_buffer);
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    ui_draw_top(FEATURE_PETS, true);
+    ui_draw_pet_sleep_settings();
 
     C3D_FrameEnd(0);
 }
