@@ -16,6 +16,7 @@
 #include "changelog.h"
 #include "features.h"
 #include "pet.h"
+#include "pet_sprite.h"
 
 /* =========================================================
    GENERAL SETTINGS
@@ -120,6 +121,22 @@ static bool initialize_pet_system(void)
     {
         return false;
     }
+
+    /*
+     * Create the default turquoise plus mascot
+     * and load all of its animation frames.
+     */
+
+    if (!ES_PetSprite_Create(&active_pet))
+    {
+        ES_Pet_Free(&active_pet);
+        return false;
+    }
+
+    /*
+     * Initialize the runtime only after
+     * the animation frames are available.
+     */
 
     ES_PetRuntime_Init(
         &pet_runtime,
