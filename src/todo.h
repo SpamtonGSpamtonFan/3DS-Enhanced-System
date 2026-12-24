@@ -3,6 +3,7 @@
 #define THREE_DS_ES_TODO_H
 
 #include "ui.h"
+#include "features.h"
 
 /* =========================================================
    TODO SETTINGS
