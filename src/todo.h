@@ -12,17 +12,6 @@
 #define TODO_FIRST_ROW_Y 57
 #define TODO_VISIBLE_ROWS 5
 
-/*
- * 9 feature categories
- * 27 submenu entries:
- * 6 categories with 3 entries = 18
- * Pets = 2
- * Presents = 3
- * Game Forwarders = 4
- *
- * Total: 9 + 27 = 36 entries
- */
-
 #define TODO_ROW_COUNT 36
 
 /* =========================================================
@@ -31,14 +20,26 @@
 
 static int todo_get_total_progress(void)
 {
-    int total = 0;
+    int total_progress = 0;
+    int total_items = 0;
 
-    for (int i = 0; i < FEATURE_COUNT; i++)
+    for (int feature = 0; feature < FEATURE_COUNT; feature++)
     {
-        total += es_feature_get_progress(i);
+        int count = es_submenu_count(feature);
+
+        for (int item = 0; item < count; item++)
+        {
+            total_progress +=
+                es_submenu_get_progress(feature, item);
+
+            total_items++;
+        }
     }
 
-    return total / FEATURE_COUNT;
+    if (total_items <= 0)
+        return 0;
+
+    return total_progress / total_items;
 }
 
 /* =========================================================
@@ -108,9 +109,42 @@ static const char *todo_get_feature_status(int feature_id)
     if (!es_feature_is_valid(feature_id))
         return "Planned";
 
-    int progress = es_feature_get_progress(feature_id);
+    return es_progress_get_status(
+        es_feature_get_progress(feature_id)
+    );
+}
 
-    return es_progress_get_status(progress);
+/* =========================================================
+   CHECKBOX DRAWING
+   ========================================================= */
+
+static void todo_draw_checkbox(
+    float x,
+    float y,
+    bool completed
+)
+{
+    ui_draw_rounded_panel(
+        x, y, 13, 13, 3,
+        completed ? C2D_Color32(55, 180, 105, 255)
+                  : UI_PANEL_ALT
+    );
+
+    if (completed)
+    {
+        ui_draw_text(
+            x + 2, y - 1, 0.31f,
+            C2D_Color32(255, 255, 255, 255),
+            "X"
+        );
+    }
+    else
+    {
+        ui_draw_rounded_panel(
+            x + 2, y + 2, 9, 9, 2,
+            UI_BORDER
+        );
+    }
 }
 
 /* =========================================================
@@ -209,6 +243,12 @@ static void todo_draw_row(
                 submenu_id
             );
 
+        bool completed =
+            es_submenu_is_completed(
+                feature_id,
+                submenu_id
+            );
+
         const char *status =
             es_progress_get_status(progress);
 
@@ -217,14 +257,19 @@ static void todo_draw_row(
             is_selected ? UI_PANEL_ALT : UI_PANEL
         );
 
+        todo_draw_checkbox(
+            23, y + 6,
+            completed
+        );
+
         ui_draw_text(
-            27, y + 3, 0.36f,
+            42, y + 3, 0.34f,
             is_selected ? UI_ACCENT : UI_TEXT,
             item->name
         );
 
         ui_draw_text(
-            27, y + 16, 0.27f,
+            42, y + 16, 0.25f,
             ui_get_status_color(status),
             ui_get_status_text(status)
         );
@@ -403,8 +448,6 @@ static void ui_render_todo(int selected, int scroll)
         "CATEGORY / SUBCATEGORY"
     );
 
-    /* Draw visible rows */
-
     for (int i = 0; i < TODO_VISIBLE_ROWS; i++)
     {
         int row = scroll + i;
@@ -419,8 +462,6 @@ static void ui_render_todo(int selected, int scroll)
         );
     }
 
-    /* Footer */
-
     ui_draw_rounded_panel(
         12, 207, 296, 2, 1,
         UI_BORDER
@@ -429,7 +470,13 @@ static void ui_render_todo(int selected, int scroll)
     ui_draw_text(
         15, 216, 0.33f,
         UI_MUTED,
-        "UP / DOWN: Scroll     B: Back"
+        "A: Toggle task     UP / DOWN: Scroll"
+    );
+
+    ui_draw_text(
+        15, 229, 0.28f,
+        UI_MUTED,
+        "B: Back"
     );
 
     C3D_FrameEnd(0);
