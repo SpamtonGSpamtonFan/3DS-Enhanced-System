@@ -244,11 +244,8 @@ static void todo_draw_row(
                 submenu_id
             );
 
-        bool completed =
-            es_submenu_is_completed(
-                feature_id,
-                submenu_id
-            );
+        /* Read completion directly from the item. */
+        bool completed = item->completed;
 
         const char *status =
             es_progress_get_status(progress);
