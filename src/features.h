@@ -1,5 +1,4 @@
 
-#
 #ifndef THREE_DS_ES_FEATURES_H
 #define THREE_DS_ES_FEATURES_H
 
@@ -16,7 +15,9 @@
 
 #define ES_SUBMENU_ITEM_COUNT 4
 
-/* MAIN FEATURES */
+/* =========================================================
+   MAIN FEATURES
+   ========================================================= */
 
 typedef enum
 {
@@ -29,10 +30,13 @@ typedef enum
     FEATURE_PETS,
     FEATURE_PRESENTS,
     FEATURE_GAME_FORWARDERS,
+    FEATURE_POKEMON_SAVE_EDITOR,
     FEATURE_COUNT
 } ES_FeatureID;
 
-/* PET CREATOR SECTIONS */
+/* =========================================================
+   PET CREATOR SECTIONS
+   ========================================================= */
 
 typedef enum
 {
@@ -42,7 +46,9 @@ typedef enum
     ES_PET_CREATOR_SECTION_COUNT
 } ES_PetCreatorSection;
 
-/* PET ANIMATIONS */
+/* =========================================================
+   PET ANIMATIONS
+   ========================================================= */
 
 typedef enum
 {
@@ -55,7 +61,9 @@ typedef enum
     ES_PET_CREATOR_ANIMATION_COUNT
 } ES_PetCreatorAnimation;
 
-/* PET SETTINGS */
+/* =========================================================
+   PET SETTINGS
+   ========================================================= */
 
 typedef enum
 {
@@ -64,7 +72,9 @@ typedef enum
     ES_PET_CREATOR_SETTING_COUNT
 } ES_PetCreatorSetting;
 
-/* PET WALKING TYPES */
+/* =========================================================
+   PET WALKING TYPES
+   ========================================================= */
 
 typedef enum
 {
@@ -74,7 +84,9 @@ typedef enum
     ES_PET_CREATOR_WALKING_TYPE_COUNT
 } ES_PetCreatorWalkingType;
 
-/* FEATURE STRUCTURES */
+/* =========================================================
+   FEATURE STRUCTURES
+   ========================================================= */
 
 typedef struct
 {
@@ -93,13 +105,18 @@ typedef struct
     const char *status;
     int progress;
     bool enabled_by_default;
+    bool completed;
 } ES_SubmenuItem;
 
-/* SHARED FEATURE DATA */
+/* =========================================================
+   SHARED FEATURE DATA
+   ========================================================= */
 
 extern ES_Feature es_features[FEATURE_COUNT];
 
-/* VALIDATION AND LOOKUP */
+/* =========================================================
+   VALIDATION AND LOOKUP
+   ========================================================= */
 
 bool es_feature_is_valid(int id);
 
@@ -112,11 +129,15 @@ const ES_SubmenuItem *es_submenu_get(
     int item_id
 );
 
-/* PROGRESS STATUS */
+/* =========================================================
+   PROGRESS STATUS
+   ========================================================= */
 
 const char *es_progress_get_status(int progress);
 
-/* FEATURE PROGRESS */
+/* =========================================================
+   FEATURE PROGRESS
+   ========================================================= */
 
 int es_submenu_get_progress(
     int feature_id,
@@ -125,7 +146,29 @@ int es_submenu_get_progress(
 
 int es_feature_get_progress(int feature_id);
 
-/* SET SUBMENU PROGRESS */
+/* =========================================================
+   SUBMENU COMPLETION
+   ========================================================= */
+
+bool es_submenu_is_completed(
+    int feature_id,
+    int item_id
+);
+
+bool es_submenu_set_completed(
+    int feature_id,
+    int item_id,
+    bool completed
+);
+
+bool es_submenu_toggle_completed(
+    int feature_id,
+    int item_id
+);
+
+/* =========================================================
+   SET SUBMENU PROGRESS
+   ========================================================= */
 
 bool es_submenu_set_progress(
     int feature_id,
@@ -133,11 +176,15 @@ bool es_submenu_set_progress(
     int progress
 );
 
-/* REFRESH FEATURE PROGRESS */
+/* =========================================================
+   REFRESH FEATURE PROGRESS
+   ========================================================= */
 
 void es_feature_refresh_all_progress(void);
 
-/* PET CREATOR COUNTS */
+/* =========================================================
+   PET CREATOR COUNTS
+   ========================================================= */
 
 int es_pet_creator_section_count(void);
 
@@ -147,7 +194,9 @@ int es_pet_creator_settings_count(void);
 
 int es_pet_walking_type_count(void);
 
-/* PET CREATOR LABELS */
+/* =========================================================
+   PET CREATOR LABELS
+   ========================================================= */
 
 const char *es_pet_creator_section_get(int index);
 
