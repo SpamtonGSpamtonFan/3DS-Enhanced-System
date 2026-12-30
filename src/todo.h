@@ -13,7 +13,7 @@
 #define TODO_FIRST_ROW_Y 57
 #define TODO_VISIBLE_ROWS 5
 
-#define TODO_ROW_COUNT 36
+#define TODO_ROW_COUNT 41
 
 /* =========================================================
    TOTAL PROJECT PROGRESS
@@ -99,20 +99,6 @@ static int todo_get_row_submenu(int row)
     }
 
     return -1;
-}
-
-/* =========================================================
-   FEATURE STATUS
-   ========================================================= */
-
-static const char *todo_get_feature_status(int feature_id)
-{
-    if (!es_feature_is_valid(feature_id))
-        return "Planned";
-
-    return es_progress_get_status(
-        es_feature_get_progress(feature_id)
-    );
 }
 
 /* =========================================================
@@ -244,8 +230,11 @@ static void todo_draw_row(
                 submenu_id
             );
 
-        /* Read completion directly from the item. */
-        bool completed = item->completed;
+        bool completed =
+            es_submenu_is_completed(
+                feature_id,
+                submenu_id
+            );
 
         const char *status =
             es_progress_get_status(progress);
