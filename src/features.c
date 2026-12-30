@@ -1,50 +1,52 @@
 
 #include "features.h"
 
+#include <stddef.h>
+
 /* =========================================================
    MAIN FEATURE SUBMENUS
    ========================================================= */
 
 static ES_SubmenuItem es_home_menu[] =
 {
-    {"Folder Management", "Manage HOME Menu folders.", "Planned", 0, false},
-    {"Icon Limits", "Explore expanded icon limits.", "Planned", 0, false},
-    {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false}
+    {"Folder Management", "Manage HOME Menu folders.", "Planned", 0, false, false},
+    {"Icon Limits", "Explore expanded icon limits.", "Planned", 0, false, false},
+    {"Compatibility", "Check HOME Menu compatibility.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_badge_manager[] =
 {
-    {"Browse Badges", "Browse installed badge collections.", "Planned", 0, false},
-    {"Collection Storage", "Manage badge collection capacity.", "Planned", 0, false},
-    {"Badge Placement", "Manage badge placement.", "Planned", 0, false}
+    {"Browse Badges", "Browse installed badge collections.", "Planned", 0, false, false},
+    {"Collection Storage", "Manage badge collection capacity.", "Planned", 0, false, false},
+    {"Badge Placement", "Manage badge placement.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_system_settings[] =
 {
-    {"Storage Information", "View storage sizes and information.", "Planned", 0, false},
-    {"Proxy Profiles", "Manage saved proxy profiles.", "Planned", 0, false},
-    {"Network Settings", "View network configuration.", "Planned", 0, false}
+    {"Storage Information", "View storage sizes and information.", "Planned", 0, false, false},
+    {"Proxy Profiles", "Manage saved proxy profiles.", "Planned", 0, false, false},
+    {"Network Settings", "View network configuration.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_screen_streaming[] =
 {
-    {"Connection Setup", "Prepare a wireless connection.", "Planned", 0, false},
-    {"QR Code", "Prepare mobile connection pairing.", "Planned", 0, false},
-    {"Receiver Information", "View streaming requirements.", "Planned", 0, false}
+    {"Connection Setup", "Prepare a wireless connection.", "Planned", 0, false, false},
+    {"QR Code", "Prepare mobile connection pairing.", "Planned", 0, false, false},
+    {"Receiver Information", "View streaming requirements.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_discord[] =
 {
-    {"Link Account", "Prepare secure account linking.", "Planned", 0, false},
-    {"Connection Status", "View account connection status.", "Planned", 0, false},
-    {"Privacy Information", "Learn about secure account access.", "Planned", 0, false}
+    {"Link Account", "Prepare secure account linking.", "Planned", 0, false, false},
+    {"Connection Status", "View account connection status.", "Planned", 0, false, false},
+    {"Privacy Information", "Learn about secure account access.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_system_updates[] =
 {
-    {"Check for Updates", "Check for available releases.", "Planned", 0, false},
-    {"Release Information", "View version and release details.", "Planned", 0, false},
-    {"Update Safety", "View update verification information.", "Planned", 0, false}
+    {"Check for Updates", "Check for available releases.", "Planned", 0, false, false},
+    {"Release Information", "View version and release details.", "Planned", 0, false, false},
+    {"Update Safety", "View update verification information.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_pets[] =
@@ -52,24 +54,26 @@ static ES_SubmenuItem es_pets[] =
     {
         "Pet Creator",
         "Create pets, edit sprites and configure animations.",
-        "In Development",
-        15,
+        "Planned",
+        0,
+        false,
         false
     },
     {
         "Pet Library",
         "Select and delete saved pets.",
-        "In Development",
-        15,
+        "Planned",
+        0,
+        false,
         false
     }
 };
 
 static ES_SubmenuItem es_presents[] =
 {
-    {"Wrap a Game", "Turn an existing game into a gift presentation.", "Planned", 0, false},
-    {"Gift Clone", "Create a metadata-based gift representation.", "Planned", 0, false},
-    {"Create Indestructible Gift", "Create and manage recursive gift presentations.", "Planned", 0, false}
+    {"Wrap a Game", "Turn an existing game into a gift presentation.", "Planned", 0, false, false},
+    {"Gift Clone", "Create a metadata-based gift representation.", "Planned", 0, false, false},
+    {"Create Indestructible Gift", "Create and manage recursive gift presentations.", "Planned", 0, false, false}
 };
 
 static ES_SubmenuItem es_game_forwarders[] =
@@ -79,6 +83,7 @@ static ES_SubmenuItem es_game_forwarders[] =
         "Launch Nintendo DS games from the game library.",
         "Planned",
         0,
+        false,
         false
     },
     {
@@ -86,6 +91,7 @@ static ES_SubmenuItem es_game_forwarders[] =
         "Launch Game Boy Advance games from the game library.",
         "Planned",
         0,
+        false,
         false
     },
     {
@@ -93,6 +99,7 @@ static ES_SubmenuItem es_game_forwarders[] =
         "Launch original Game Boy games from the game library.",
         "Planned",
         0,
+        false,
         false
     },
     {
@@ -100,6 +107,47 @@ static ES_SubmenuItem es_game_forwarders[] =
         "Launch Game Boy Color games from the game library.",
         "Planned",
         0,
+        false,
+        false
+    }
+};
+
+/* =========================================================
+   POKEMON SAVE EDITOR SUBMENU
+   ========================================================= */
+
+static ES_SubmenuItem es_pokemon_save_editor[] =
+{
+    {
+        "Select Save File",
+        "Browse and select a save file from the SD card.",
+        "Planned",
+        0,
+        false,
+        false
+    },
+    {
+        "Game Detection",
+        "Identify supported Pokemon games and save formats.",
+        "Planned",
+        0,
+        false,
+        false
+    },
+    {
+        "Save File Information",
+        "Inspect information about the selected save file.",
+        "Planned",
+        0,
+        false,
+        false
+    },
+    {
+        "Backup and Export",
+        "Create backups and export save files safely.",
+        "Planned",
+        0,
+        false,
         false
     }
 };
@@ -184,7 +232,7 @@ ES_Feature es_features[FEATURE_COUNT] =
         FEATURE_PETS,
         "Pets",
         "Create, customize and manage pixel pets.",
-        "In Development", 15, false
+        "Planned", 0, false
     },
     {
         FEATURE_PRESENTS,
@@ -196,6 +244,12 @@ ES_Feature es_features[FEATURE_COUNT] =
         FEATURE_GAME_FORWARDERS,
         "Game Forwarders",
         "Launch games from supported retro platforms.",
+        "Planned", 0, false
+    },
+    {
+        FEATURE_POKEMON_SAVE_EDITOR,
+        "Pokemon Save Editor",
+        "Browse, inspect and manage supported Pokemon save files.",
         "Planned", 0, false
     }
 };
@@ -214,12 +268,22 @@ static ES_SubmenuItem *const es_submenus[FEATURE_COUNT] =
     es_system_updates,
     es_pets,
     es_presents,
-    es_game_forwarders
+    es_game_forwarders,
+    es_pokemon_save_editor
 };
 
 static const int es_submenu_counts[FEATURE_COUNT] =
 {
-    3, 3, 3, 3, 3, 3, 2, 3, 4
+    3,  /* HOME Menu */
+    3,  /* Badge Manager */
+    3,  /* System Settings */
+    3,  /* Screen Streaming */
+    3,  /* Discord */
+    3,  /* System Updates */
+    2,  /* Pets */
+    3,  /* Presents */
+    4,  /* Game Forwarders */
+    4   /* Pokemon Save Editor */
 };
 
 /* =========================================================
@@ -280,6 +344,75 @@ const char *es_progress_get_status(int progress)
 }
 
 /* =========================================================
+   SUBMENU COMPLETION
+   ========================================================= */
+
+bool es_submenu_is_completed(
+    int feature_id,
+    int item_id
+)
+{
+    const ES_SubmenuItem *item =
+        es_submenu_get(feature_id, item_id);
+
+    if (item == NULL)
+        return false;
+
+    return item->completed;
+}
+
+bool es_submenu_set_completed(
+    int feature_id,
+    int item_id,
+    bool completed
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return false;
+
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_counts[feature_id]
+    )
+        return false;
+
+    ES_SubmenuItem *item =
+        &es_submenus[feature_id][item_id];
+
+    item->completed = completed;
+    item->progress = completed ? 100 : 0;
+    item->status = es_progress_get_status(item->progress);
+
+    es_feature_refresh_all_progress();
+
+    return true;
+}
+
+bool es_submenu_toggle_completed(
+    int feature_id,
+    int item_id
+)
+{
+    if (!es_feature_is_valid(feature_id))
+        return false;
+
+    if (
+        item_id < 0 ||
+        item_id >= es_submenu_counts[feature_id]
+    )
+        return false;
+
+    ES_SubmenuItem *item =
+        &es_submenus[feature_id][item_id];
+
+    return es_submenu_set_completed(
+        feature_id,
+        item_id,
+        !item->completed
+    );
+}
+
+/* =========================================================
    PROGRESS CALCULATION
    ========================================================= */
 
@@ -294,13 +427,7 @@ int es_submenu_get_progress(
     if (item == NULL)
         return 0;
 
-    if (item->progress < 0)
-        return 0;
-
-    if (item->progress > 100)
-        return 100;
-
-    return item->progress;
+    return item->completed ? 100 : 0;
 }
 
 int es_feature_get_progress(int feature_id)
@@ -350,22 +477,11 @@ bool es_submenu_set_progress(
     if (progress > 100)
         progress = 100;
 
-    ES_SubmenuItem *item =
-        &es_submenus[feature_id][item_id];
-
-    item->progress = progress;
-    item->status = es_progress_get_status(progress);
-
-    int feature_progress =
-        es_feature_get_progress(feature_id);
-
-    es_features[feature_id].progress =
-        feature_progress;
-
-    es_features[feature_id].status =
-        es_progress_get_status(feature_progress);
-
-    return true;
+    return es_submenu_set_completed(
+        feature_id,
+        item_id,
+        progress >= 100
+    );
 }
 
 /* =========================================================
@@ -415,7 +531,10 @@ int es_pet_walking_type_count(void)
 
 const char *es_pet_creator_section_get(int index)
 {
-    if (index < 0 || index >= ES_PET_CREATOR_SECTION_COUNT)
+    if (
+        index < 0 ||
+        index >= ES_PET_CREATOR_SECTION_COUNT
+    )
         return NULL;
 
     return es_pet_creator_sections[index];
@@ -423,7 +542,10 @@ const char *es_pet_creator_section_get(int index)
 
 const char *es_pet_creator_animation_get(int index)
 {
-    if (index < 0 || index >= ES_PET_CREATOR_ANIMATION_COUNT)
+    if (
+        index < 0 ||
+        index >= ES_PET_CREATOR_ANIMATION_COUNT
+    )
         return NULL;
 
     return es_pet_creator_animations[index];
@@ -431,7 +553,10 @@ const char *es_pet_creator_animation_get(int index)
 
 const char *es_pet_creator_setting_get(int index)
 {
-    if (index < 0 || index >= ES_PET_CREATOR_SETTING_COUNT)
+    if (
+        index < 0 ||
+        index >= ES_PET_CREATOR_SETTING_COUNT
+    )
         return NULL;
 
     return es_pet_creator_settings[index];
